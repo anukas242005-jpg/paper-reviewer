@@ -1,0 +1,10 @@
+# Downloaded reviews, papers and model outputs stay local
+/data/
+/results/
+*.pdf
+
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/

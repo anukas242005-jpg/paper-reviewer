@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper-reviewer"
+version = "0.1.0"
+description = "Pre-submission paper feedback grounded in real reviews of similar papers"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2", "pandas>=2.2", "pyarrow>=17", "pymupdf>=1.24", "scikit-learn>=1.5"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+paper-reviewer = "paper_reviewer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["B905"]
