@@ -15,10 +15,14 @@ def list_schema(item):
     return {"type": "object", "properties": {"items": {"type": "array", "items": item}}, "required": ["items"]}
 
 
-def call(label, system, prompt, item_schema, check):
-    """Return a list of items. The cache key covers the full request, so edits re-run."""
+def call(label, system, prompt, item_schema, check, repeat=0):
+    """Return a list of items. The cache key covers the full request, so edits re-run.
+
+    A different `repeat` asks the same question again instead of reading the saved answer.
+    """
     schema = json.dumps(list_schema(item_schema))
-    digest = hashlib.sha256("\0".join([config.MODEL, system, prompt, schema]).encode()).hexdigest()[:12]
+    request = [config.MODEL, system, prompt, schema] + ([str(repeat)] if repeat else [])
+    digest = hashlib.sha256("\0".join(request).encode()).hexdigest()[:12]
     path = config.CALLS / f"{label}.{digest}.json"
     if path.exists():
         return json.loads(path.read_text("utf-8"))["items"]
