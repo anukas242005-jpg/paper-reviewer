@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(os.environ.get("PAPER_REVIEWER_HOME", Path.cwd()))
 RAW = ROOT / "data" / "raw"
 PILOT = ROOT / "data" / "pilot.jsonl"
+MODELS = ROOT / "data" / "models"
 RESULTS = ROOT / "results"
 CALLS = RESULTS / "calls"
 MATCHED = RESULTS / "matched.json"
