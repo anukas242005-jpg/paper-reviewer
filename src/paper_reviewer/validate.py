@@ -1,21 +1,27 @@
-"""Compare the assistant's competitiveness scores with real reviewer ratings (ICLR 2027).
+"""Compare competitiveness scores with real reviewer ratings (ICLR 2027).
 
-Main measure, fixed before the first run: Spearman correlation between the mean of the
-five criterion scores and the mean reviewer rating. For scale, the same correlation is
-computed for one randomly chosen reviewer against the mean of the others.
+Main measure, fixed before running: Spearman correlation with the mean reviewer rating.
+Two methods are compared on the same papers: the mean of the five direct scores, and the
+percentile from placing the paper among rated papers. Rule, also fixed beforehand: the app
+switches to placement only if its correlation is higher and its own interval excludes zero.
+
+For scale, the same correlation is computed for one randomly chosen reviewer against the
+mean of the others.
 """
 
 import json
+import random
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 from . import config
+from .anchors import place
 from .assistant import CRITERIA, LEVELS, assess, similar_reviews
 from .corpus import read_jsonl
 from .venues import CATALOG
 
-OUTPUT = config.RESULTS / "validation.json"
+OUTPUT = config.RESULTS / "validation_60.json"
 
 
 def spearman(a, b):
@@ -60,33 +66,56 @@ def summarize(rows):
     }
 
 
-def validate(workers, confirmed):
-    import pandas as pd
+def compare_methods(rows):
+    """Direct scores against placement among rated papers, on the same papers."""
+    human = np.array([np.mean(r["ratings"]) for r in rows])
+    direct = np.array([np.mean([r["assessment"][c]["score"] for c in CRITERIA]) for r in rows])
+    placed = np.array([r["placement"]["percentile"] for r in rows])
+    draws = np.random.default_rng(0).integers(0, len(rows), (5000, len(rows)))
+    gaps = [spearman(placed[d], human[d]) - spearman(direct[d], human[d]) for d in draws]
+    return {
+        "papers": len(rows),
+        "direct": {"spearman": spearman(direct, human), "interval": interval(direct, human)},
+        "placement": {"spearman": spearman(placed, human), "interval": interval(placed, human)},
+        "difference": spearman(placed, human) - spearman(direct, human),
+        "difference_interval": [float(x) for x in np.nanpercentile(gaps, [2.5, 97.5])],
+        "one_reviewer": one_reviewer_agreement([r["ratings"] for r in rows]),
+        "placement_range": [int(placed.min()), int(np.median(placed)), int(placed.max())],
+    }
 
-    from . import model
 
-    items = list(read_jsonl(config.PILOT))
-    print(f"{len(items)} papers, up to {len(items)} calls to {config.MODEL}")
+def validate(count, workers, confirmed):
+    """Assess `count` papers that were not in the pilot, with both methods."""
+    from . import anchors, model
+    from .build import test_candidates
+    from .text import clean_paper
+
+    print(f"{count} new papers, up to {2 * count} calls to {config.MODEL}")
     if not confirmed:
         raise SystemExit("This uses your Claude account. Add --yes to start.")
-    reviews = pd.read_parquet(config.RAW / "iclr2027_reviews.parquet", columns=["forum_id", "rating"]).dropna()
-    abstracts = pd.read_parquet(config.RAW / "iclr2027_submissions.parquet", columns=["id", "abstract"])
-    abstracts = abstracts.set_index("id").abstract
+    eligible, texts, subs, reviews = test_candidates()
+    seen = {x["id"] for x in read_jsonl(config.PILOT)}
+    chosen = random.Random(config.SEED + 1).sample([p for p in eligible if p not in seen], count)
     trained, venue = model.load(), CATALOG["iclr"]
-    evidence = [similar_reviews(trained, x["title"], abstracts[x["id"]], "iclr")[0] for x in items]
+    rated = anchors.load(trained)
+    jobs = []
+    for pid in chosen:
+        title, abstract = subs.loc[pid, "title"], subs.loc[pid, "abstract"]
+        ratings = [int(x) for x in reviews[reviews.forum_id == pid].rating.dropna()]
+        evidence = similar_reviews(trained, title, abstract, "iclr")[0]
+        jobs.append((pid, title, clean_paper(texts[pid]), ratings, evidence, rated.choose(title, abstract)))
 
-    def one(pair):
-        item, similar = pair
+    def one(job):
+        pid, title, text, ratings, evidence, references = job
         try:
-            result = assess(item["paper"], venue, similar)
+            placement, assessment = place(text, references), assess(text, venue, evidence)
         except RuntimeError as e:
-            print("FAILED", item["id"], e)
+            print("FAILED", pid, e)
             return None
-        ratings = [int(x) for x in reviews[reviews.forum_id == item["id"]].rating]
-        return {"id": item["id"], "title": item["title"], "ratings": ratings, "assessment": result}
+        return {"id": pid, "title": title, "ratings": ratings, "assessment": assessment, "placement": placement}
 
     with ThreadPoolExecutor(workers) as pool:
-        rows = [r for r in pool.map(one, zip(items, evidence)) if r and len(r["ratings"]) >= 2]
+        rows = [r for r in pool.map(one, jobs) if r and len(r["ratings"]) >= 2]
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_text(json.dumps(rows, ensure_ascii=False, indent=1), "utf-8")
-    return summarize(rows)
+    return {"methods": compare_methods(rows), "direct_details": summarize(rows)}

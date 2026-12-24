@@ -28,18 +28,17 @@ def nearest(pool, candidates, query, title):
     return found
 
 
-def build():
+def test_candidates():
+    """ICLR 2027 papers with text and enough reviews: (sorted ids, texts, submissions, reviews)."""
     import pandas as pd
 
-    rng = random.Random(config.SEED)
     subs = pd.read_parquet(config.RAW / "iclr2027_submissions.parquet").set_index("id")
     reviews = pd.read_parquet(config.RAW / "iclr2027_reviews.parquet")
     reviews = reviews[reviews.critical_weaknesses.fillna("").str.len() > 100]
     counts = reviews.groupby("forum_id").size()
     rows = read_jsonl(config.RAW / "iclr-2027.text.part.jsonl", allow_partial=True)
     texts = {r["id"]: r["text"] for r in rows if r["usable"]}
-    ids, emb = load_embeddings(config.TEST_SET)
-    position = {p: i for i, p in enumerate(ids)}
+    position = set(load_embeddings(config.TEST_SET)[0])
     eligible = sorted(
         p
         for p in texts
@@ -49,6 +48,14 @@ def build():
         and "Desk" not in str(subs.loc[p, "status"])
     )
     print(f"eligible test papers: {len(eligible)} of {len(texts)}")
+    return eligible, texts, subs, reviews
+
+
+def build():
+    rng = random.Random(config.SEED)
+    eligible, texts, subs, reviews = test_candidates()
+    ids, emb = load_embeddings(config.TEST_SET)
+    position = {p: i for i, p in enumerate(ids)}
     if len(eligible) < config.N_PAPERS:
         raise SystemExit("not enough eligible test papers")
     chosen = rng.sample(eligible, config.N_PAPERS)
