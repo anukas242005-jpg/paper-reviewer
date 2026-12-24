@@ -1,6 +1,6 @@
 # Study plan: when do rated examples help a model judge papers?
 
-**Status: draft.** The plan is fixed when the full study starts. Nothing here has been tested on unseen papers yet.
+**Status: final, 2026-12-24.** Published before any call was made for the 600 papers. Any later change will be listed at the end of this page.
 
 ## Why
 
@@ -25,7 +25,9 @@ Extra control: `none` is asked three times and averaged, because averaging alone
 
 ## Papers
 
-A random sample of ICLR 2027 submissions with at least 3 ratings and an abstract of at least 500 characters. The 90 papers used in earlier tests are excluded. Likely earlier versions of the same paper are never used as examples.
+A random sample of ICLR 2027 submissions with at least 3 ratings and an abstract of at least 500 characters. Withdrawn and rejected submissions are included. The 90 papers used in earlier tests are excluded. Likely earlier versions of the same paper are never used as examples.
+
+The 600 paper IDs were drawn before this plan was published. SHA-256 of the IDs, one per line: `7f715e8e8c0e995c16bd251eac40392650398440478dc3eb2e376c3941bffbae`.
 
 ## Measures
 
@@ -34,13 +36,19 @@ A random sample of ICLR 2027 submissions with at least 3 ratings and an abstract
 - **Secondary, with Holm correction:** `narrow` minus `none`, `wide` minus `none`, `wide_reviews` minus `wide`, and `wide` minus the averaged `none`.
 - **Descriptive:** spread of the estimates, and their correlation with the examples' mean percentile.
 
-Differences are paired by paper, with 95% bootstrap intervals. Every result is reported, whichever way it goes.
+`none` in the comparisons is its first answer; the averaged version is named separately.
+
+Differences are paired by paper, with 95% intervals and two-sided p-values from 10,000 bootstrap samples. The main comparison counts as a difference if its interval excludes zero. Every result is reported, whichever way it goes.
 
 ## Size
 
-Proposed: 600 papers, 6 calls each (3 for `none`, 1 for each other setup).
+600 papers, 6 calls each (3 for `none`, 1 for each other setup).
 
 In simulations with an agreement of 0.45 with reviewers, 600 papers give 80% power to detect a gap of about 0.03 if two setups' estimates correlate at 0.95, and about 0.05 if they correlate at 0.90. For 1,000 papers the figures are 0.03 and 0.04.
+
+## Running it
+
+The study runs in batches because of usage limits. Failed calls are retried until every paper has all 6 answers. The analysis refuses to run before all 600 papers are done, so results cannot influence when to stop.
 
 ## Trial (2026-12-24)
 

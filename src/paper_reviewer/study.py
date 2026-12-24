@@ -8,13 +8,25 @@ import numpy as np
 
 from . import config
 from .anchors import TOO_SIMILAR
+from .corpus import read_jsonl
 from .llm import call
 from .model import normalize
-from .validate import interval, spearman
+from .validate import spearman
 
 SETUPS = ("none", "narrow", "wide", "wide_reviews")
-JOBS = config.RESULTS / "study_jobs.json"
-OUTPUT = config.RESULTS / "study_trial.json"
+REPEATS = 3  # of `none`, averaged as a control
+CALLS = [("none", k) for k in range(REPEATS)] + [(s, 0) for s in SETUPS[1:]]
+# The first is the main comparison; the others are secondary.
+COMPARISONS = (
+    ("wide", "narrow"),
+    ("narrow", "none"),
+    ("wide", "none"),
+    ("wide_reviews", "wide"),
+    ("wide", "none_mean"),
+)
+N_PAPERS = 600
+JOBS = config.RESULTS / "study_600_jobs.json"
+OUTPUT = config.RESULTS / "study_600.json"
 MIN_ABSTRACT = 500
 BANDS = ((0, 33), (33, 67), (67, 101))
 
@@ -84,52 +96,109 @@ def judge(job, setup, repeat=0):
     return call(f"study-{setup}", SYSTEM, text, JUDGEMENT, _check, repeat)[0]
 
 
-def prepare_trial(count=10):
-    """Papers from the earlier test, so that no unseen paper is used up."""
-    import pandas as pd
-
+def write_jobs(chosen, path):
+    """Attach both sets of references to each paper: dicts with id, title, abstract and ratings."""
     from . import anchors, model
 
-    seen = json.loads((config.RESULTS / "validation_60.json").read_text("utf-8"))
-    abstracts = pd.read_parquet(config.RAW / "iclr2027_submissions.parquet", columns=["id", "abstract"])
-    abstracts = abstracts.set_index("id").abstract
-    chosen = random.Random(config.SEED).sample([r for r in seen if len(abstracts[r["id"]]) >= MIN_ABSTRACT], count)
     trained = model.load()
     rated = anchors.load(trained)
     jobs = []
-    for r in chosen:
-        abstract = abstracts[r["id"]]
-        sims = (rated.matrix @ trained.vectorizer.transform([normalize(r["title"], abstract)]).T).toarray().ravel()
-        sets = dict(zip(("narrow", "wide"), choose_references(rated.rows, sims, r["title"])))
+    for paper in chosen:
+        query = trained.vectorizer.transform([normalize(paper["title"], paper["abstract"])])
+        sims = (rated.matrix @ query.T).toarray().ravel()
+        sets = dict(zip(("narrow", "wide"), choose_references(rated.rows, sims, paper["title"])))
         jobs.append(
-            {"id": r["id"], "title": r["title"], "abstract": abstract, "ratings": r["ratings"]}
+            paper
             | {k: [rated.rows[j] for j in v] for k, v in sets.items()}
             | {f"{k}_similarity": float(np.mean(sims[v])) for k, v in sets.items()}
         )
-    JOBS.parent.mkdir(exist_ok=True)
-    JOBS.write_text(json.dumps(jobs, ensure_ascii=False), "utf-8")
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(jobs, ensure_ascii=False), "utf-8")
 
 
-def run_trial(workers=5):
+def prepare(count=N_PAPERS):
+    """Draw the unseen papers. Needs over 1 GB of memory, so run it in its own process."""
+    import pandas as pd
+
+    papers = pd.read_parquet(config.RAW / "iclr2027_submissions.parquet", columns=["id", "title", "abstract"])
+    reviews = pd.read_parquet(config.RAW / "iclr2027_reviews.parquet", columns=["forum_id", "rating"]).dropna()
+    ratings = reviews.groupby("forum_id").rating.apply(lambda r: [int(x) for x in r])
+    seen = {r["id"] for r in read_jsonl(config.PILOT)}
+    seen |= {r["id"] for r in json.loads((config.RESULTS / "validation_60.json").read_text("utf-8"))}
+    papers = papers[papers.id.isin(ratings.index[ratings.str.len() >= config.MIN_REVIEWS]) & ~papers.id.isin(seen)]
+    papers = papers[papers.abstract.str.len() >= MIN_ABSTRACT].drop_duplicates("title").sort_values("id")
+    print(f"{len(papers)} eligible papers, {len(seen)} already used")
+    picks = random.Random(config.SEED + 2).sample(range(len(papers)), count)
+    write_jobs([papers.iloc[i].to_dict() | {"ratings": ratings[papers.iloc[i].id]} for i in picks], JOBS)
+
+
+def run(batch, workers, confirmed):
+    """Do up to `batch` more papers. Stops at the first failure, such as a usage limit; answers are kept."""
     jobs = json.loads(JOBS.read_text("utf-8"))
-    with ThreadPoolExecutor(workers) as pool:
-        waiting = [(job, s, pool.submit(judge, job, s)) for job in jobs for s in SETUPS]
-        rows = {job["id"]: {"id": job["id"], "title": job["title"], "ratings": job["ratings"]} for job in jobs}
-        for job, setup, future in waiting:
-            rows[job["id"]][setup] = future.result()
-    OUTPUT.write_text(json.dumps(list(rows.values()), ensure_ascii=False, indent=1), "utf-8")
+    rows = json.loads(OUTPUT.read_text("utf-8")) if OUTPUT.exists() else {}
+    todo = [j for j in jobs if j["id"] not in rows][:batch]
+    print(f"{len(rows)} of {len(jobs)} papers done; next {len(todo)}, {len(CALLS) * len(todo)} calls", flush=True)
+    if not confirmed:
+        raise SystemExit("This uses your Claude account. Add --yes to start.")
+    failure = None
+    for start in range(0, len(todo), 10):
+        group = todo[start : start + 10]
+        with ThreadPoolExecutor(workers) as pool:
+            waiting = {(j["id"], s, k): pool.submit(judge, j, s, k) for j in group for s, k in CALLS}
+        for j in group:
+            try:
+                given = {s: [waiting[j["id"], s2, k].result() for s2, k in CALLS if s2 == s] for s in SETUPS}
+            except RuntimeError as e:
+                failure = e
+            else:
+                rows[j["id"]] = {"ratings": j["ratings"]} | given
+        OUTPUT.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
+        print(f"{len(rows)} of {len(jobs)} papers done", flush=True)
+        if failure:
+            raise SystemExit(f"Stopped: {failure}")
 
 
-def compare(rows, setups=SETUPS, draws=5000):
-    """Agreement of each setup with the mean human rating, and paired differences."""
+def analyse():
+    """The planned analysis. Refuses to run on partial data."""
+    total, rows = len(json.loads(JOBS.read_text("utf-8"))), json.loads(OUTPUT.read_text("utf-8"))
+    if len(rows) < total:
+        raise SystemExit(f"Only {len(rows)} of {total} papers are done; results are not shown early.")
+    return compare(list(rows.values()))
+
+
+def holm(p_values):
+    """Holm-adjusted p-values, in the original order."""
+    adjusted, largest = {}, 0.0
+    for rank, name in enumerate(sorted(p_values, key=p_values.get)):
+        largest = max(largest, min(1.0, p_values[name] * (len(p_values) - rank)))
+        adjusted[name] = largest
+    return {name: adjusted[name] for name in p_values}
+
+
+def compare(rows, draws=10000):
+    """Agreement of each setup with the mean human rating, and paired bootstrap differences."""
     human = np.array([np.mean(r["ratings"]) for r in rows])
-    given = {s: np.array([r[s]["percentile"] for r in rows]) for s in setups}
+    given = {s: np.array([r[s][0]["percentile"] for r in rows], float) for s in SETUPS}
+    given["none_mean"] = np.array([np.mean([x["percentile"] for x in r["none"]]) for r in rows])
     picks = np.random.default_rng(0).integers(0, len(rows), (draws, len(rows)))
-    out = {s: {"spearman": spearman(v, human), "interval": interval(v, human)} for s, v in given.items()}
-    for a, b in (("wide", "narrow"), ("narrow", "none"), ("wide", "none"), ("wide_reviews", "wide")):
-        gaps = [spearman(given[a][d], human[d]) - spearman(given[b][d], human[d]) for d in picks]
-        out[f"{a} - {b}"] = {
-            "difference": spearman(given[a], human) - spearman(given[b], human),
-            "interval": [float(x) for x in np.nanpercentile(gaps, [2.5, 97.5])],
+    sampled = {s: np.array([spearman(v[d], human[d]) for d in picks]) for s, v in given.items()}
+
+    def limits(x):
+        return [float(q) for q in np.nanpercentile(x, [2.5, 97.5])]
+
+    agreement = {
+        s: {"spearman": spearman(v, human), "interval": limits(sampled[s]), "mean": v.mean(), "sd": v.std()}
+        for s, v in given.items()
+    }
+    differences = {}
+    for a, b in COMPARISONS:
+        gaps = sampled[a] - sampled[b]
+        differences[f"{a} - {b}"] = {
+            "difference": agreement[a]["spearman"] - agreement[b]["spearman"],
+            "interval": limits(gaps),
+            "p": float(min(1.0, 2 * (min((gaps <= 0).sum(), (gaps >= 0).sum()) + 1) / (draws + 1))),
         }
-    return out
+    secondary = [f"{a} - {b}" for a, b in COMPARISONS[1:]]
+    for name, p in holm({n: differences[n]["p"] for n in secondary}).items():
+        differences[name]["p_holm"] = p
+    return {"papers": len(rows), "agreement": agreement, "differences": differences}

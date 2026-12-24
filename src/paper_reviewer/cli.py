@@ -52,6 +52,11 @@ def main(argv=None):
     p.add_argument("--papers", type=int, default=60)
     p.add_argument("--workers", type=int, default=5)
     p.add_argument("--yes", action="store_true", help="confirm that model calls may be made")
+    p = sub.add_parser("study", help="study of rated examples: run the next batch, or analyse when complete")
+    p.add_argument("step", choices=["prepare", "run", "analyse"])
+    p.add_argument("--batch", type=int, default=100, help="number of papers")
+    p.add_argument("--workers", type=int, default=5)
+    p.add_argument("--yes", action="store_true", help="confirm that model calls may be made")
     sub.add_parser("score", help="experiment: print the results")
     args = parser.parse_args(argv)
 
@@ -82,6 +87,15 @@ def main(argv=None):
         from .validate import validate
 
         print(json.dumps(validate(args.papers, args.workers, args.yes), indent=2))
+    elif args.command == "study":
+        from . import study
+
+        if args.step == "prepare":
+            study.prepare()
+        elif args.step == "run":
+            study.run(args.batch, args.workers, args.yes)
+        else:
+            print(json.dumps(study.analyse(), indent=2))
     elif args.command == "run":
         from .experiment import run
 
