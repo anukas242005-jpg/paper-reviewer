@@ -38,6 +38,24 @@ Withdrawn papers count as not accepted; desk rejections are left out. We had dec
 
 Claude reads the paper, the venue's acceptance rate and, if downloaded, reviewers' criticisms of three similar papers. It scores five criteria from 1 to 5, picks one of three levels and lists improvements.
 
-**This has not been validated yet.** The planned test compares it with real reviewer ratings of ICLR 2027 submissions.
+### First test
+
+We assessed 30 ICLR 2027 submissions and compared the mean of the five scores with the mean reviewer rating. The measure was fixed before the run.
+
+| Measure | Spearman correlation |
+|---|---|
+| Assistant and mean reviewer rating | 0.36 (95% interval -0.03 to 0.68) |
+| One human reviewer and the mean of the others | 0.51 |
+
+Papers called "needs major work" had a mean rating of 2.04, and "borderline" papers 2.57. No paper was called "competitive". Ratings in this data run from 1 to 4, and the average is about 2.2. The gap of 0.53 has a 95% interval of 0.23 to 0.83, but it was not the main measure, so it needs confirming on new papers.
+
+What this means:
+
+- The scores point in the right direction, but with 30 papers the true correlation could be near zero or fairly strong.
+- The five criteria are not reliable on their own. Clarity showed no relation to the ratings.
+- The assistant rarely uses the ends of the scale, so small score differences mean little.
+- Ratings are not decisions, and this covers one venue.
+
+Any change to the prompt must be tested on other papers, because these 30 have now been seen. To repeat the test: `paper-reviewer validate --yes`, after `fetch --reviews` and `build`.
 
 Only ICLR and NeurIPS reviews are used as evidence. For other venues the assistant uses ICLR reviews and says so.

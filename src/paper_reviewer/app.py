@@ -52,7 +52,7 @@ def show_assessment(a, venue, similar, source):
         with st.expander(f"{source} reviews used as evidence"):
             for p in similar:
                 st.markdown(f"- [{p['title']}]({p['url']})")
-    st.caption("This is an AI judgement that has not been validated against real decisions. It can be wrong.")
+    st.caption(assistant.DISCLAIMER)
 
 
 def venue_page():

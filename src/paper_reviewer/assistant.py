@@ -14,6 +14,10 @@ from .venues import CATALOG, acceptance_rates
 
 CRITERIA = ("novelty", "soundness", "evidence", "clarity", "venue_fit")
 LEVELS = ("needs major work", "borderline", "competitive")
+DISCLAIMER = (
+    "This is an AI judgement. In a small test its scores agreed only weakly with real reviewers, "
+    "so treat it as one opinion."
+)
 _TEXT = {"type": "string"}
 
 
@@ -146,5 +150,5 @@ def report(paper, matches, venue=None, assessment=None, similar=(), source=None)
         if similar:
             out += ["", f"## Reviews used as evidence ({source})", ""]
             out += [f"- [{p['title']}]({p['url']})" for p in similar]
-        out += ["", "This is an AI judgement that has not been validated against real decisions. It can be wrong."]
+        out += ["", DISCLAIMER]
     return "\n".join(out) + "\n"

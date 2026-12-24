@@ -50,6 +50,9 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=config.N_PAPERS, help="number of papers")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--yes", action="store_true", help="confirm that model calls may be made")
+    p = sub.add_parser("validate", help="compare competitiveness scores with real ICLR 2027 ratings")
+    p.add_argument("--workers", type=int, default=5)
+    p.add_argument("--yes", action="store_true", help="confirm that model calls may be made")
     sub.add_parser("score", help="experiment: print the results")
     args = parser.parse_args(argv)
 
@@ -76,6 +79,10 @@ def main(argv=None):
         from .build import build
 
         build()
+    elif args.command == "validate":
+        from .validate import validate
+
+        print(json.dumps(validate(args.workers, args.yes), indent=2))
     elif args.command == "run":
         from .experiment import run
 

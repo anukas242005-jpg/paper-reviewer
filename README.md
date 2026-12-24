@@ -45,7 +45,7 @@ Venue matching runs on your computer. Assessing a paper sends its text to Claude
 |---|---|---|
 | Venue match | 7,766 unseen papers, 24 venues | right venue first: 40%; in the top 3: 69% |
 | Acceptance from the abstract alone | ICLR 2026, trained on ICLR 2025 | AUC of 0.63, where 0.5 is chance. Too weak, so it is **not shown** |
-| Competitiveness level | not yet tested against real decisions | treat it as one opinion |
+| Competitiveness scores | 30 ICLR 2027 papers with real ratings | correlation 0.36 (95% interval -0.03 to 0.68); one human reviewer: 0.51. Weak and uncertain, so treat it as one opinion |
 
 - A match is about topic and wording. It is not a chance of acceptance.
 - ICLR, NeurIPS and ICML publish very similar papers, so their order means little.
@@ -74,6 +74,7 @@ src/paper_reviewer/
   pdf.py          reading PDFs
   fetch.py        downloads
   corpus.py, text.py, llm.py, config.py    shared parts
+  validate.py     test of the competitiveness scores
   build.py, experiment.py, score.py        research experiment
 tests/            run with `pytest`; no downloads or model calls
 docs/             models, experiment design, related work, data
@@ -81,7 +82,8 @@ docs/             models, experiment design, related work, data
 
 ## Roadmap
 
-- [ ] Test the competitiveness level against real ICLR reviews
+- [x] First test of the competitiveness scores against real ICLR ratings (30 papers)
+- [ ] Improve the scoring and test it on new papers
 - [ ] Sourced acceptance rates for the remaining venues
 - [ ] Submission deadlines
 - [ ] More fields and journals
