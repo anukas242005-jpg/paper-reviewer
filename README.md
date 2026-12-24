@@ -66,7 +66,7 @@ paper-reviewer score
 
 ```
 src/paper_reviewer/
-  app.py          web page
+  app.py, ui.py   web page and its visual pieces
   cli.py          commands
   assistant.py    venue matching, assessment and report
   model.py        venue model, training and testing

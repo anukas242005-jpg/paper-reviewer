@@ -2,7 +2,7 @@ import streamlit as st
 from conftest import make_assessment
 from streamlit.testing.v1 import AppTest
 
-from paper_reviewer import assistant, config, model
+from paper_reviewer import assistant, config, model, ui
 
 APP = model.__file__.replace("model.py", "app.py")
 ABSTRACT = "We study sentence parsing and translation with a dialogue corpus. " * 3
@@ -36,7 +36,14 @@ def test_match_then_assess(monkeypatch, tmp_path, tiny_model):
     assert not calls  # nothing is sent until the button is pressed
     app.button[0].click().run()
     assert not app.exception and len(calls) == 1
-    assert "ACL: borderline" in [s.value for s in app.subheader]
+    assert "Assessment for ACL" in [s.value for s in app.subheader]
+    assert any("Borderline" in m.value for m in app.markdown)
+
+
+def test_text_from_a_paper_cannot_change_the_page():
+    row = ui.score_row("Novelty", 3, "<script>alert(1)</script>")
+    assert "<script>" not in row and 'aria-label="3 out of 5"' in row
+    assert ui.plain("costs $5 to $9 *now*") == r"costs \$5 to \$9 \*now\*"
 
 
 def test_failed_assessment_is_reported(monkeypatch, tmp_path, tiny_model):
