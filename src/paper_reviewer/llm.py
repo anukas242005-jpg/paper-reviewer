@@ -43,6 +43,8 @@ def call(label, system, prompt, item_schema, check, repeat=0):
                 command, input=prompt, capture_output=True, encoding="utf-8", cwd=cwd, env=env, timeout=400
             )
             out = json.loads(run.stdout)
+            if out.get("is_error"):
+                raise ValueError(f"Claude said: {out.get('result')}")
             items = out["structured_output"]["items"]
             check(items)
         except subprocess.TimeoutExpired:
