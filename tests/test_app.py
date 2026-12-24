@@ -40,6 +40,11 @@ def test_match_then_assess(monkeypatch, tmp_path, tiny_model):
     assert any("Borderline" in m.value for m in app.markdown)
 
 
+def test_light_markdown_keeps_bold_and_bullets_only():
+    text = "Intro costs $5\n- **A:** below <b>\n* **B:** above"
+    assert ui.light_markdown(text) == "Intro costs \\$5\n\n- **A\\:** below \\<b\\>\n\n- **B\\:** above"
+
+
 def test_text_from_a_paper_cannot_change_the_page():
     row = ui.score_row("Novelty", 3, "<script>alert(1)</script>")
     assert "<script>" not in row and 'aria-label="3 out of 5"' in row

@@ -4,7 +4,7 @@ import json
 
 import streamlit as st
 
-from paper_reviewer import assistant, config, model, ui
+from paper_reviewer import anchors, assistant, config, model, ui
 from paper_reviewer.pdf import Paper, UnreadablePaper, read_pdf
 from paper_reviewer.ui import plain
 from paper_reviewer.venues import CATALOG, acceptance_rates
@@ -79,12 +79,26 @@ def show_matches(matches):
     )
 
 
-def show_assessment(a, venue, similar, source):
-    icon, color = ui.LEVEL_STYLE[a["level"]]
+def show_placement(placed, references):
+    st.html(ui.place_bar(placed["percentile"], anchors.sentence(placed["percentile"])))
+    st.caption(assistant.PLACEMENT_NOTE)
+    with st.expander("How it compares with similar rated papers"):
+        st.markdown(ui.light_markdown(placed["comparison"]))
+        st.markdown("**The papers it was compared with**")
+        for letter, r in zip("ABCDEF", references):
+            st.markdown(f"- {letter}: [{plain(r['title'])}]({r['url']}), rated above {r['percentile']}% of submissions")
+
+
+def show_evaluation(e):
+    a, similar, source = e.assessment, e.similar, e.source
+    level = anchors.describe(e.placement["percentile"]) if e.placement else a["level"]
+    icon, color = ui.LEVEL_STYLE[level]
     with st.container(border=True):
-        st.subheader(f"Assessment for {venue.name}")
-        st.badge(a["level"].capitalize(), icon=icon, color=color)
+        st.subheader(f"Assessment for {e.venue.name}")
+        st.badge(level.capitalize(), icon=icon, color=color)
         st.markdown(plain(a["summary"]))
+        if e.placement:
+            show_placement(e.placement, e.references)
         st.html(
             "".join(
                 ui.score_row(c.replace("_", " ").capitalize(), a[c]["score"], a[c]["reason"])
@@ -131,17 +145,14 @@ def paper_page():
     state = (paper.text, key)
     if pressed:
         with st.spinner("Reading your paper. This takes about a minute."):
-            similar, source = assistant.similar_reviews(trained, paper.title, paper.abstract, key)
             try:
-                result = assistant.assess(paper.text, CATALOG[key], similar)
-                st.session_state["done"] = (state, result, similar, source)
+                st.session_state["done"] = (state, assistant.evaluate(trained, paper, CATALOG[key]))
             except RuntimeError as e:
                 st.error(f"The assessment failed: {e}")
     done = st.session_state.get("done")
     if done and done[0] == state:
-        _, result, similar, source = done
-        show_assessment(result, CATALOG[key], similar, source)
-        text = assistant.report(paper, matches, CATALOG[key], result, similar, source)
+        show_evaluation(done[1])
+        text = assistant.report(paper, matches, done[1])
         st.download_button("Download report", text, "paper-report.md", "text/markdown", icon=":material/download:")
     show_matches(matches)
 

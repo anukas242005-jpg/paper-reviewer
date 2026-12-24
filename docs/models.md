@@ -56,6 +56,30 @@ What this means:
 - The assistant rarely uses the ends of the scale, so small score differences mean little.
 - Ratings are not decisions, and this covers one venue.
 
-Any change to the prompt must be tested on other papers, because these 30 have now been seen. To repeat the test: `paper-reviewer validate --yes`, after `fetch --reviews` and `build`.
+### Second test: comparing with rated papers
+
+The first version scored each paper on its own and rarely left the middle of the scale. The second shows Claude six similar ICLR 2026 submissions, two from each third of the ratings, with their abstracts, percentiles and reviewers' criticisms, and asks where the paper belongs among them.
+
+Both versions were run on the same 60 ICLR 2027 papers, none of them used before. The main measure and the rule for switching were committed before the run: switch only if the correlation is higher and its own interval excludes zero.
+
+| Measure | Spearman correlation | 95% interval |
+|---|---|---|
+| Placement among rated papers | 0.53 | 0.29 to 0.72 |
+| Mean of the five direct scores | 0.45 | 0.18 to 0.66 |
+| Difference | +0.09 | -0.10 to +0.27 |
+| One human reviewer and the mean of the others | 0.58 | |
+
+The rule was met, so the app uses placement as its headline.
+
+- **The improvement itself is not established.** The interval of the difference includes zero.
+- It separates the weakest third (mean rating 1.70) from the rest well, but hardly separates the middle (2.37) from the top third (2.46).
+- It tends to be strict: the median estimate was 39, and the highest 77.
+- The gap between "needs major work" (1.94) and "borderline" (2.48) seen in the first test appeared again, with an interval of 0.25 to 0.81.
+
+Placement is offered only for full papers at machine learning venues, because it was tested on ICLR alone. Other venues show the direct level, which has not been tested outside ICLR either.
+
+To repeat the test: `paper-reviewer validate --yes`, after `fetch --reviews`, `train` and `build`. It makes 120 model calls. All 90 papers have now been seen, so future changes need new ones.
+
+### Evidence used for improvements
 
 Only ICLR and NeurIPS reviews are used as evidence. For other venues the assistant uses ICLR reviews and says so.

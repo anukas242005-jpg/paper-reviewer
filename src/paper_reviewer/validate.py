@@ -11,6 +11,8 @@ mean of the others.
 
 import json
 import random
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -22,6 +24,7 @@ from .corpus import read_jsonl
 from .venues import CATALOG
 
 OUTPUT = config.RESULTS / "validation_60.json"
+JOBS = config.RESULTS / "validation_jobs.json"  # delete after changing how papers or references are chosen
 
 
 def spearman(a, b):
@@ -84,19 +87,16 @@ def compare_methods(rows):
     }
 
 
-def validate(count, workers, confirmed):
-    """Assess `count` papers that were not in the pilot, with both methods."""
+def prepare(count):
+    """Choose papers and references. Needs over 1 GB of memory, so it runs in its own process."""
     from . import anchors, model
     from .build import test_candidates
     from .text import clean_paper
 
-    print(f"{count} new papers, up to {2 * count} calls to {config.MODEL}")
-    if not confirmed:
-        raise SystemExit("This uses your Claude account. Add --yes to start.")
     eligible, texts, subs, reviews = test_candidates()
     seen = {x["id"] for x in read_jsonl(config.PILOT)}
     chosen = random.Random(config.SEED + 1).sample([p for p in eligible if p not in seen], count)
-    trained, venue = model.load(), CATALOG["iclr"]
+    trained = model.load()
     rated = anchors.load(trained)
     jobs = []
     for pid in chosen:
@@ -104,6 +104,21 @@ def validate(count, workers, confirmed):
         ratings = [int(x) for x in reviews[reviews.forum_id == pid].rating.dropna()]
         evidence = similar_reviews(trained, title, abstract, "iclr")[0]
         jobs.append((pid, title, clean_paper(texts[pid]), ratings, evidence, rated.choose(title, abstract)))
+    JOBS.parent.mkdir(exist_ok=True)
+    JOBS.write_text(json.dumps(jobs, ensure_ascii=False), "utf-8")
+
+
+def validate(count, workers, confirmed):
+    """Assess `count` papers that were not in the pilot, with both methods."""
+    print(f"{count} new papers, up to {2 * count} calls to {config.MODEL}", flush=True)
+    if not confirmed:
+        raise SystemExit("This uses your Claude account. Add --yes to start.")
+    jobs = json.loads(JOBS.read_text("utf-8")) if JOBS.exists() else []
+    if len(jobs) != count:
+        step = f"from paper_reviewer.validate import prepare; prepare({count})"
+        subprocess.run([sys.executable, "-c", step], check=True)
+        jobs = json.loads(JOBS.read_text("utf-8"))
+    venue = CATALOG["iclr"]
 
     def one(job):
         pid, title, text, ratings, evidence, references = job

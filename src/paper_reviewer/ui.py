@@ -14,6 +14,9 @@ LEVEL_STYLE = {
     "needs major work": (":material/construction:", "orange"),
     "borderline": (":material/balance:", "yellow"),
     "competitive": (":material/check_circle:", "green"),
+    "weaker than most": (":material/construction:", "orange"),
+    "middle of the field": (":material/balance:", "yellow"),
+    "stronger than most": (":material/check_circle:", "green"),
 }
 PRIORITY_STYLE = {
     "high": (":material/priority_high:", "red"),
@@ -57,6 +60,25 @@ def score_row(name, score, reason):
         f'<div class="pr-row"><span class="pr-name">{escape(name)}</span>'
         f'<span class="pr-score" role="img" aria-label="{score} out of 5">{steps}<b>{score} / 5</b></span>'
         f'<p style="margin:0">{escape(reason)}</p></div>'
+    )
+
+
+def light_markdown(text):
+    """Keep only paragraphs, bold text and bullet points; everything else is shown as written."""
+    lines = [plain(line.strip()).replace(r"\*\*", "**") for line in text.split("\n") if line.strip()]
+    return "\n\n".join("- " + line[3:] if line.startswith((r"\- ", r"\* ")) else line for line in lines)
+
+
+def place_bar(share, label):
+    """Where the paper sits between the lowest and highest rated submissions."""
+    c = colors()
+    return (
+        f'<div style="margin:.6rem 0 .2rem"><b>{label}</b>'
+        f'<div style="position:relative;height:8px;border-radius:4px;margin:.8rem 6px .5rem;background:{c["track"]}"'
+        f' role="img" aria-label="{label}"><i style="position:absolute;left:{share}%;top:-4px;width:16px;height:16px;'
+        f'margin-left:-8px;border-radius:50%;background:{c["accent"]};box-shadow:0 0 0 2px {c["surface"]}"></i></div>'
+        '<div class="pr-muted" style="display:flex;justify-content:space-between">'
+        "<span>Lowest rated</span><span>Highest rated</span></div></div>"
     )
 
 

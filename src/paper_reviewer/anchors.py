@@ -31,6 +31,31 @@ PLACEMENT = {
 }
 
 
+# Placement was tested on full ICLR papers, so it is only offered for close relatives of that case.
+VENUES = {"iclr", "neurips", "icml", "tmlr", "jmlr", "colm", "aistats", "uai"}
+MIN_TEXT = 8000
+
+
+def available(venue, paper_text):
+    has_data = CACHE.exists() or (config.RAW / f"{EDITION}.reviews.jsonl").exists()
+    return venue in VENUES and len(paper_text) >= MIN_TEXT and has_data
+
+
+def describe(percentile):
+    """Equal thirds, not tuned on the test papers."""
+    if percentile < 33:
+        return "weaker than most"
+    return "middle of the field" if percentile < 67 else "stronger than most"
+
+
+def sentence(percentile):
+    """Rounded to tens, because the estimate is not more precise than that."""
+    share = int(percentile / 10 + 0.5) * 10
+    if share in (0, 100):
+        return f"Estimated to rank among the {'lowest' if share == 0 else 'highest'} rated ICLR 2026 submissions"
+    return f"Estimated to rank above about {share}% of ICLR 2026 submissions"
+
+
 def leading_number(value):
     m = re.match(r"\s*(\d+(?:\.\d+)?)", str(value))
     return float(m.group(1)) if m else None
@@ -93,10 +118,16 @@ def _rows():
     return json.loads(CACHE.read_text("utf-8")) if CACHE.exists() else build_cache()
 
 
+_loaded = {}
+
+
 def load(trained):
-    rows = _rows()
-    return Anchors(rows, trained.vectorizer.transform(normalize(r["title"], r["abstract"]) for r in rows),
-                   trained.vectorizer)  # fmt: skip
+    """Prepared once per loaded model."""
+    if _loaded.get("vectorizer") is not trained.vectorizer:
+        rows = _rows()
+        matrix = trained.vectorizer.transform(normalize(r["title"], r["abstract"]) for r in rows)
+        _loaded.update(vectorizer=trained.vectorizer, anchors=Anchors(rows, matrix, trained.vectorizer))
+    return _loaded["anchors"]
 
 
 def placement_prompt(paper_text, chosen):

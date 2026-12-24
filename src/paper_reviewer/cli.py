@@ -23,9 +23,7 @@ def analyze(args):
         text = assistant.report(paper, matches)
     else:
         venue = CATALOG[args.venue] if args.venue else matches[0].venue
-        similar, source = assistant.similar_reviews(trained, paper.title, paper.abstract, venue.key)
-        result = assistant.assess(paper.text, venue, similar)
-        text = assistant.report(paper, matches, venue, result, similar, source)
+        text = assistant.report(paper, matches, assistant.evaluate(trained, paper, venue))
     print(text)
     if args.output:
         Path(args.output).write_text(text, "utf-8")

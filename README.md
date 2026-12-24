@@ -5,7 +5,7 @@ An AI assistant that matches a paper to suitable venues, estimates how competiti
 Give it a PDF, or just a title and abstract. You get:
 
 1. **Suitable venues.** A ranking across 24 AI and computer science conferences and journals, with similar accepted papers and acceptance rates where a sourced figure exists.
-2. **Competitiveness.** Scores with reasons for novelty, soundness, evidence, clarity and venue fit, and an overall level.
+2. **Competitiveness.** Scores with reasons for novelty, soundness, evidence, clarity and venue fit, and an overall level. For machine learning venues, it also estimates where your paper ranks among real ICLR submissions.
 3. **Improvements.** A prioritised list of weaknesses, each with a concrete fix, informed by real reviews of similar papers.
 
 You can also browse each venue: its acceptance rates over time and what sets its accepted papers apart.
@@ -25,7 +25,7 @@ paper-reviewer app      # opens the web page
 
 Run every command from the repository folder, or set `PAPER_REVIEWER_HOME` to it.
 
-To ground the improvements in real reviews, also run `paper-reviewer fetch --reviews` (1.9 GB). Without it, the assistant still works from the paper alone.
+To ground the improvements in real reviews, also run `paper-reviewer fetch --reviews` (1.9 GB). Without it, the assistant works from the paper alone and cannot place it among rated papers.
 
 ### Command line
 
@@ -45,7 +45,8 @@ Venue matching runs on your computer. Assessing a paper sends its text to Claude
 |---|---|---|
 | Venue match | 7,766 unseen papers, 24 venues | right venue first: 40%; in the top 3: 69% |
 | Acceptance from the abstract alone | ICLR 2026, trained on ICLR 2025 | AUC of 0.63, where 0.5 is chance. Too weak, so it is **not shown** |
-| Competitiveness scores | 30 ICLR 2027 papers with real ratings | correlation 0.36 (95% interval -0.03 to 0.68); one human reviewer: 0.51. Weak and uncertain, so treat it as one opinion |
+| Place among rated papers (machine learning venues) | 60 ICLR 2027 papers with real ratings | correlation 0.53 (95% interval 0.29 to 0.72); one human reviewer: 0.58 |
+| Criterion scores (all venues) | the same 60 papers | correlation 0.45 (0.18 to 0.66) |
 
 - A match is about topic and wording. It is not a chance of acceptance.
 - ICLR, NeurIPS and ICML publish very similar papers, so their order means little.
@@ -74,6 +75,7 @@ src/paper_reviewer/
   pdf.py          reading PDFs
   fetch.py        downloads
   corpus.py, text.py, llm.py, config.py    shared parts
+  anchors.py      placing a paper among rated papers
   validate.py     test of the competitiveness scores
   build.py, experiment.py, score.py        research experiment
 tests/            run with `pytest`; no downloads or model calls
@@ -82,8 +84,9 @@ docs/             models, experiment design, related work, data
 
 ## Roadmap
 
-- [x] First test of the competitiveness scores against real ICLR ratings (30 papers)
-- [ ] Improve the scoring and test it on new papers
+- [x] Test the competitiveness scores against real ICLR ratings
+- [x] Compare with rated papers, and test it on 60 new papers
+- [ ] Test on venues outside machine learning
 - [ ] Sourced acceptance rates for the remaining venues
 - [ ] Submission deadlines
 - [ ] More fields and journals

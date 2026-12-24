@@ -22,6 +22,11 @@ def test_anchors_cover_all_thirds_and_exclude_the_paper(tiny_model):
     assert chosen == make_anchors(tiny_model).choose(own["title"], own["abstract"])
 
 
+def test_sentence_is_rounded_and_reads_well():
+    assert "above about 40%" in anchors.sentence(44) and "above about 50%" in anchors.sentence(45)
+    assert "lowest rated" in anchors.sentence(3) and "highest rated" in anchors.sentence(98)
+
+
 def test_leading_number():
     assert anchors.leading_number("6: marginally above") == 6
     assert anchors.leading_number(4) == 4 and anchors.leading_number(None) is None

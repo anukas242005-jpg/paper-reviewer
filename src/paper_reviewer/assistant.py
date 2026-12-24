@@ -1,22 +1,28 @@
 """The assistant: match a paper to venues, judge how competitive it is, suggest improvements."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache
 
 import numpy as np
 
-from . import config
+from . import anchors, config
 from .corpus import load_pool
 from .experiment import similar_block
 from .llm import call
 from .model import normalize
+from .text import scrub_venue
 from .venues import CATALOG, acceptance_rates
 
 CRITERIA = ("novelty", "soundness", "evidence", "clarity", "venue_fit")
 LEVELS = ("needs major work", "borderline", "competitive")
 DISCLAIMER = (
-    "This is an AI judgement. In a small test its scores agreed only weakly with real reviewers, "
-    "so treat it as one opinion."
+    "This is an AI judgement. On 60 ICLR papers its scores agreed moderately with real reviewers, "
+    "a little less than one human reviewer does. Treat it as one opinion."
+)
+PLACEMENT_NOTE = (
+    "An estimate, not a chance of acceptance. On 60 ICLR papers it agreed with reviewers almost as well as one "
+    "human reviewer does, and it can still be far off for a single paper."
 )
 _TEXT = {"type": "string"}
 
@@ -67,6 +73,19 @@ def _pool(edition):
     return load_pool(edition)
 
 
+_matrices = {}
+
+
+def _pool_matrix(edition, vectorizer):
+    """Term vectors of a pool's papers, computed once per loaded model."""
+    known = _matrices.get(edition)
+    if known is None or known[0] is not vectorizer:
+        pool = _pool(edition)
+        texts = (normalize(pool.papers[i]["title"], pool.papers[i]["abstract"]) for i in pool.ids)
+        known = _matrices[edition] = (vectorizer, vectorizer.transform(texts))
+    return known[1]
+
+
 def similar_reviews(model, title, abstract, venue):
     """Real reviewer criticisms of similar papers, and the venue they come from.
 
@@ -77,10 +96,7 @@ def similar_reviews(model, title, abstract, venue):
     name, edition = config.VENUES.get(venue, config.VENUES["iclr"])
     if not (config.RAW / f"{edition}.reviews.jsonl").exists():
         return [], None
-    pool = _pool(edition)
-    docs = model.vectorizer.transform(
-        normalize(pool.papers[i]["title"], pool.papers[i]["abstract"]) for i in pool.ids
-    )
+    pool, docs = _pool(edition), _pool_matrix(edition, model.vectorizer)
     sims = (docs @ model.vectorizer.transform([normalize(title, abstract)]).T).toarray().ravel()
     best = [j for j in np.argsort(-sims)[: config.K_SIMILAR] if sims[j] > 0]
     return [
@@ -126,7 +142,32 @@ def assess(paper_text, venue, similar):
     return call("assess", system, assessment_prompt(paper_text, venue, similar), ASSESSMENT, _check)[0]
 
 
-def report(paper, matches, venue=None, assessment=None, similar=(), source=None):
+@dataclass
+class Evaluation:
+    venue: object
+    assessment: dict
+    similar: list  # papers whose reviews were used as evidence
+    source: str  # the venue those reviews come from
+    placement: dict = None  # None where placement has not been tested
+    references: tuple = ()
+
+
+def evaluate(model, paper, venue):
+    """Assess the paper and, where tested, place it among rated papers. One or two model calls."""
+    similar, source = similar_reviews(model, paper.title, paper.abstract, venue.key)
+    references = ()
+    if anchors.available(venue.key, paper.text):
+        references = anchors.load(model).choose(paper.title, paper.abstract)
+    with ThreadPoolExecutor(2) as pool:
+        assessment = pool.submit(assess, paper.text, venue, similar)
+        # The test used text without venue names, so the app does the same.
+        placement = pool.submit(anchors.place, scrub_venue(paper.text), references) if references else None
+        return Evaluation(
+            venue, assessment.result(), similar, source, placement.result() if placement else None, references
+        )
+
+
+def report(paper, matches, evaluation=None):
     """The result as Markdown, for the command line and for download."""
     out = [f"# {paper.title or 'Your paper'}", "", "## Suitable venues", ""]
     out += ["| Venue | Type | Match | Acceptance rate |", "|---|---|---|---|"]
@@ -137,8 +178,18 @@ def report(paper, matches, venue=None, assessment=None, similar=(), source=None)
     for m in matches[:3]:
         out += ["", f"**{m.venue.name}** (shared terms: {', '.join(m.terms) or 'none'})", ""]
         out += [f"- [{p['title']}]({p['url']})" for p in m.similar]
-    if assessment:
-        out += ["", f"## Competitiveness for {venue.name}: {assessment['level']}", "", assessment["summary"], ""]
+    if evaluation:
+        assessment, placed = evaluation.assessment, evaluation.placement
+        headline = anchors.describe(placed["percentile"]) if placed else assessment["level"]
+        out += ["", f"## Competitiveness for {evaluation.venue.name}: {headline}", "", assessment["summary"], ""]
+        if placed:
+            out += [anchors.sentence(placed["percentile"]) + ".", ""]
+            out += [placed["comparison"], "", "Compared with:", ""]
+            out += [
+                f"- {'ABCDEF'[i]}: [{r['title']}]({r['url']}), rated above {r['percentile']}% of submissions"
+                for i, r in enumerate(evaluation.references)
+            ]
+            out += ["", PLACEMENT_NOTE, ""]
         out += ["| Criterion | Score | Why |", "|---|---|---|"]
         for c in CRITERIA:
             reason = assessment[c]["reason"].replace("|", "/").replace("\n", " ")
@@ -147,8 +198,8 @@ def report(paper, matches, venue=None, assessment=None, similar=(), source=None)
         out += ["", "## Improvements", ""]
         for i, x in enumerate(assessment["improvements"], 1):
             out += [f"{i}. **[{x['priority']}] {x['weakness']}**", f"   - Fix: {x['fix']}"]
-        if similar:
-            out += ["", f"## Reviews used as evidence ({source})", ""]
-            out += [f"- [{p['title']}]({p['url']})" for p in similar]
+        if evaluation.similar:
+            out += ["", f"## Reviews used as evidence ({evaluation.source})", ""]
+            out += [f"- [{p['title']}]({p['url']})" for p in evaluation.similar]
         out += ["", DISCLAIMER]
     return "\n".join(out) + "\n"
