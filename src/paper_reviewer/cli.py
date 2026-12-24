@@ -1,20 +1,50 @@
 """Command line entry point."""
 
 import argparse
+import json
+import subprocess
 import sys
+from pathlib import Path
 
 from . import config
+from .venues import CATALOG
+
+
+def analyze(args):
+    from . import assistant, model
+    from .pdf import UnreadablePaper, read_pdf
+
+    try:
+        paper, trained = read_pdf(args.pdf), model.load()
+    except (UnreadablePaper, FileNotFoundError) as e:
+        raise SystemExit(str(e)) from e
+    matches = assistant.match_venues(trained, paper.title, paper.abstract)
+    if args.match_only:
+        text = assistant.report(paper, matches)
+    else:
+        venue = CATALOG[args.venue] if args.venue else matches[0].venue
+        similar, source = assistant.similar_reviews(trained, paper.title, paper.abstract, venue.key)
+        result = assistant.assess(paper.text, venue, similar)
+        text = assistant.report(paper, matches, venue, result, similar, source)
+    print(text)
+    if args.output:
+        Path(args.output).write_text(text, "utf-8")
 
 
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="paper-reviewer", description=__import__("paper_reviewer").__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("fetch", help="download the review datasets (about 1.9 GB)")
-    p = sub.add_parser("review", help="get feedback on your own PDF")
+    p = sub.add_parser("fetch", help="download paper lists (0.25 GB)")
+    p.add_argument("--reviews", action="store_true", help="also download reviews (1.9 GB)")
+    sub.add_parser("train", help="train the venue model (once)")
+    sub.add_parser("evaluate", help="measure the models on unseen papers")
+    p = sub.add_parser("analyze", help="match your PDF to venues, assess it and suggest improvements")
     p.add_argument("pdf")
-    p.add_argument("--venue", choices=sorted(config.VENUES), default="iclr")
-    p.add_argument("--search-only", action="store_true", help="list similar papers without calling a model")
+    p.add_argument("--venue", choices=sorted(CATALOG), help="venue to assess for (default: best match)")
+    p.add_argument("--match-only", action="store_true", help="only match venues; nothing is sent to Claude")
+    p.add_argument("--output", help="also save the report to this Markdown file")
+    sub.add_parser("app", help="open the web page")
     sub.add_parser("build", help="experiment: choose test papers and retrieve reviews")
     p = sub.add_parser("run", help="experiment: generate and match feedback")
     p.add_argument("--limit", type=int, default=config.N_PAPERS, help="number of papers")
@@ -26,11 +56,22 @@ def main(argv=None):
     if args.command == "fetch":
         from .fetch import fetch
 
-        fetch()
-    elif args.command == "review":
-        from .review import review
+        fetch(args.reviews)
+    elif args.command == "train":
+        from .model import train
 
-        review(args.pdf, args.venue, args.search_only)
+        print(f"trained on {train()} papers")
+    elif args.command == "evaluate":
+        from .model import evaluate
+
+        print(json.dumps(evaluate(), indent=2))
+    elif args.command == "analyze":
+        analyze(args)
+    elif args.command == "app":
+        # Only reachable from this computer, and no usage statistics.
+        options = ["--server.address", "localhost", "--browser.gatherUsageStats", "false"]
+        page = str(Path(__file__).with_name("app.py"))
+        raise SystemExit(subprocess.run([sys.executable, "-m", "streamlit", "run", page, *options]).returncode)
     elif args.command == "build":
         from .build import build
 

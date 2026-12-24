@@ -3,7 +3,6 @@ import numpy as np
 from paper_reviewer import config
 from paper_reviewer.build import nearest
 from paper_reviewer.corpus import Pool
-from paper_reviewer.review import find_similar
 from paper_reviewer.score import paired_difference, per_paper
 
 
@@ -35,7 +34,3 @@ def make_pool():
 def test_nearest_skips_the_same_paper():
     found = nearest(make_pool(), list(range(5)), np.array([1, 0], dtype=np.float32), "graph neural NETWORKS")
     assert [f["id"] for f in found] == ["1", "4", "3"]
-
-
-def test_find_similar_by_text():
-    assert {p["id"] for p in find_similar("Abstract protein methods", make_pool(), k=2)} == {"2", "3"}
