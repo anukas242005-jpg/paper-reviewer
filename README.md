@@ -1,73 +1,87 @@
-# paper-reviewer
+# Paper Reviewer
 
-Get feedback on a research paper **before** you submit it, based on what real reviewers said about similar papers.
+An AI assistant that matches a paper to suitable venues, estimates how competitive it is, and suggests improvements to strengthen it before submission.
 
-This repository has two parts:
+Give it a PDF, or just a title and abstract. You get:
 
-1. **A tool** that reads your PDF, finds similar accepted papers at ICLR or NeurIPS, and lists likely criticisms with a suggestion for each.
-2. **An experiment** that tests whether reviews from the *same venue* help more than reviews from another venue.
+1. **Suitable venues.** A ranking across 24 AI and computer science conferences and journals, with similar accepted papers and acceptance rates where a sourced figure exists.
+2. **Competitiveness.** Scores with reasons for novelty, soundness, evidence, clarity and venue fit, and an overall level.
+3. **Improvements.** A prioritised list of weaknesses, each with a concrete fix, informed by real reviews of similar papers.
 
-> **Status:** early research project. The experiment has no results yet.
+You can also browse each venue: its acceptance rates over time and what sets its accepted papers apart.
 
-## Install
+## Get started
 
-You need Python 3.11+, about 2 GB of disk space, and the [Claude Code CLI](https://code.claude.com/docs) installed and logged in.
+You need Python 3.11+ and 1 GB of free disk space. The competitiveness and improvement steps also need the [Claude Code CLI](https://code.claude.com/docs), installed and logged in.
 
 ```bash
 git clone https://github.com/anukas242005-jpg/paper-reviewer
 cd paper-reviewer
 pip install -e ".[dev]"
-paper-reviewer fetch      # downloads public review data into data/
+paper-reviewer fetch    # paper lists, 0.25 GB
+paper-reviewer train    # a few minutes, once
+paper-reviewer app      # opens the web page
 ```
 
 Run every command from the repository folder, or set `PAPER_REVIEWER_HOME` to it.
 
-## Review your own paper
+To ground the improvements in real reviews, also run `paper-reviewer fetch --reviews` (1.9 GB). Without it, the assistant still works from the paper alone.
+
+### Command line
 
 ```bash
-paper-reviewer review my_paper.pdf --venue iclr
-paper-reviewer review my_paper.pdf --venue neurips --search-only   # similar papers only, no model call
+paper-reviewer analyze paper.pdf --match-only        # venues only; nothing leaves your computer
+paper-reviewer analyze paper.pdf                     # full report for the best match
+paper-reviewer analyze paper.pdf --venue emnlp --output report.md
 ```
 
-The first run for each venue takes about a minute longer, because it parses the reviews.
+## Privacy
 
-Without `--search-only`, your paper's text is sent to Claude. The feedback can be wrong, and it does not predict acceptance.
+Venue matching runs on your computer. Assessing a paper sends its text to Claude through your own account. A copy of each result is kept in `results/` on your computer.
 
-## Run the experiment
+## How far to trust it
+
+| Part | Tested on | Result |
+|---|---|---|
+| Venue match | 7,766 unseen papers, 24 venues | right venue first: 40%; in the top 3: 69% |
+| Acceptance from the abstract alone | ICLR 2026, trained on ICLR 2025 | AUC of 0.63, where 0.5 is chance. Too weak, so it is **not shown** |
+| Competitiveness level | not yet tested against real decisions | treat it as one opinion |
+
+- A match is about topic and wording. It is not a chance of acceptance.
+- ICLR, NeurIPS and ICML publish very similar papers, so their order means little.
+- Quality decides acceptance, and an abstract says little about it. See [docs/models.md](docs/models.md).
+
+## Research experiment
+
+The repository also tests a research question: do reviews from the *same venue* improve AI feedback more than reviews from another venue? See [docs/design.md](docs/design.md).
 
 ```bash
-paper-reviewer build             # choose 30 test papers and retrieve reviews; no model calls
-paper-reviewer run --limit 2 --yes   # small trial
-paper-reviewer run --yes         # all 30 papers, about 210 model calls
+paper-reviewer fetch --reviews
+paper-reviewer build         # choose 30 test papers; no model calls
+paper-reviewer run --yes     # about 210 model calls on your Claude account
 paper-reviewer score
 ```
-
-`run` uses your Claude account, so it does nothing without `--yes`. Finished calls are saved, and running it again continues where it stopped.
-
-See [docs/design.md](docs/design.md) for the method and its limits, [docs/related-work.md](docs/related-work.md) for how this differs from existing tools, and [docs/data.md](docs/data.md) for data sources.
 
 ## Project layout
 
 ```
 src/paper_reviewer/
+  app.py          web page
   cli.py          commands
-  config.py       settings and paths
-  fetch.py        dataset download
-  corpus.py       loading papers and reviews
-  text.py         text cleaning and venue-name removal
-  review.py       feedback on your own PDF
-  build.py        experiment: test set and retrieval
-  experiment.py   experiment: prompts, generation, blind matching
-  score.py        experiment: metrics
-  llm.py          cached model calls
+  assistant.py    venue matching, assessment and report
+  model.py        venue model, training and testing
+  venues.py       venue list and acceptance rates
+  pdf.py          reading PDFs
+  fetch.py        downloads
+  corpus.py, text.py, llm.py, config.py    shared parts
+  build.py, experiment.py, score.py        research experiment
 tests/            run with `pytest`; no downloads or model calls
-docs/             method, related work, data
+docs/             models, experiment design, related work, data
 ```
 
 ## Roadmap
 
-- [ ] Run the 30-paper pilot
-- [ ] Check about 100 automatic matches by hand
-- [ ] Choose the full study size from the pilot's variance
-- [ ] Add more venues
-- [ ] Suggest suitable venues for a paper
+- [ ] Test the competitiveness level against real ICLR reviews
+- [ ] Sourced acceptance rates for the remaining venues
+- [ ] Submission deadlines
+- [ ] More fields and journals

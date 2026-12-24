@@ -11,4 +11,4 @@ Checked in December 2026. This was a quick search, not a systematic review.
 | [Callboard](https://arxiv.org/abs/2612.11364) | Venue recommendation and submission planning | About where to submit, not how to improve the paper |
 | [AI-assisted peer review across communities](https://arxiv.org/abs/2608.03581) | Evaluates generated reviews for ICLR and Nature Communications | Uses venue guidelines in prompts, not a venue-matched retrieval test |
 
-The tool in this repository is therefore not new in itself. The controlled comparison is the intended contribution.
+The assistant combines ideas that exist separately in these tools, so it is not claimed as new research. The controlled comparison in [design.md](design.md) is the intended research contribution.
