@@ -90,10 +90,10 @@ def _check(items):
         raise ValueError("expected one percentile from 0 to 100")
 
 
-def judge(job, setup, repeat=0):
+def judge(job, setup, repeat=0, ask=call):
     references = {"none": [], "narrow": job["narrow"]}.get(setup, job["wide"])
     text = prompt(job, references, setup == "wide_reviews")
-    return call(f"study-{setup}", SYSTEM, text, JUDGEMENT, _check, repeat)[0]
+    return ask(f"study-{setup}", SYSTEM, text, JUDGEMENT, _check, repeat)[0]
 
 
 def write_jobs(chosen, path):

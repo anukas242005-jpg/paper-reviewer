@@ -70,6 +70,7 @@ def main(argv=None):
     p.add_argument("--to", dest="last", type=int, default=date.today().year, metavar="YEAR")
     p.add_argument("--count", type=int, default=20)
     p.add_argument("--bib", help="also save the list to this BibTeX file")
+    sub.add_parser("site", help="export the trained model for the website in site/")
     sub.add_parser("app", help="open the web page")
     sub.add_parser("build", help="experiment: choose test papers and retrieve reviews")
     p = sub.add_parser("run", help="experiment: generate and match feedback")
@@ -104,6 +105,10 @@ def main(argv=None):
         analyze(args)
     elif args.command == "references":
         find_references(args)
+    elif args.command == "site":
+        from .site import CASES, export
+
+        export([(c["title"], c["abstract"]) for c in json.loads(CASES.read_text("utf-8"))])
     elif args.command == "app":
         # Only reachable from this computer, and no usage statistics.
         options = ["--server.address", "localhost", "--browser.gatherUsageStats", "false"]

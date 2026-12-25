@@ -2,6 +2,8 @@
 
 An AI assistant that matches a paper to suitable venues, estimates how competitive it is, and suggests improvements to strengthen it before submission.
 
+**[Try the website](https://anukas242005-jpg.github.io/paper-reviewer/)** to match venues, find references and browse acceptance rates in your browser. The full app below adds the assessment, which needs your own Claude account.
+
 Give it a PDF, or just a title and abstract. You get:
 
 1. **Suitable venues.** A ranking across 24 AI and computer science conferences and journals, with similar accepted papers and acceptance rates where a sourced figure exists.
@@ -76,6 +78,7 @@ src/paper_reviewer/
   cli.py          commands
   assistant.py    venue matching, assessment and report
   references.py   finding papers to cite
+  site.py         exports the venue model for the website
   model.py        venue model, training and testing
   venues.py       venue list and acceptance rates
   pdf.py          reading PDFs
@@ -96,3 +99,7 @@ docs/             models, experiment design, related work, data
 - [ ] Sourced acceptance rates for the remaining venues
 - [ ] Submission deadlines
 - [ ] More fields and journals
+
+## Website
+
+`site/` holds the website. It is plain HTML, CSS and JavaScript with no build step, and GitHub Actions publishes it on every change. After retraining the venue model, run `paper-reviewer site` to update its data. To see it on your computer: `python -m http.server --directory site`.

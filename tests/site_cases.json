@@ -1,0 +1,210 @@
+[
+ {
+  "title": "Cross-lingual retrieval for question answering",
+  "abstract": "We present a retrieval method that finds passages across languages and a decoder that cites them. On a benchmark of twelve languages it improves answer accuracy over multilingual baselines.",
+  "ranking": [
+   [
+    "sigir",
+    0.3448118567466736
+   ],
+   [
+    "emnlp",
+    0.21590766310691833
+   ],
+   [
+    "acl",
+    0.12504838407039642
+   ],
+   [
+    "icassp",
+    0.1200743243098259
+   ],
+   [
+    "colm",
+    0.04548780247569084
+   ]
+  ]
+ },
+ {
+  "title": "Grasping thin objects with tactile feedback",
+  "abstract": "A robot arm learns to grasp cards and coins from touch sensors. The policy is trained in simulation and transferred to a real gripper without new demonstrations.",
+  "ranking": [
+   [
+    "corl",
+    0.6748976111412048
+   ],
+   [
+    "chi",
+    0.11269791424274445
+   ],
+   [
+    "icassp",
+    0.03648668900132179
+   ],
+   [
+    "tmlr",
+    0.022030171006917953
+   ],
+   [
+    "icml",
+    0.016506293788552284
+   ]
+  ]
+ },
+ {
+  "title": "Tighter regret bounds for contextual bandits",
+  "abstract": "We prove a regret bound for contextual bandits with misspecified rewards and give a matching lower bound. The algorithm needs no knowledge of the misspecification level.",
+  "ranking": [
+   [
+    "aistats",
+    0.32151147723197937
+   ],
+   [
+    "neurips",
+    0.14640317857265472
+   ],
+   [
+    "icml",
+    0.0889393538236618
+   ],
+   [
+    "uai",
+    0.07777518033981323
+   ],
+   [
+    "tmlr",
+    0.047482915222644806
+   ]
+  ]
+ },
+ {
+  "title": "How older adults use voice assistants at home",
+  "abstract": "We interviewed 24 participants aged over 65 about voice assistants. A thematic analysis shows concerns about privacy and control, and we derive design implications.",
+  "ranking": [
+   [
+    "chi",
+    0.8099455237388611
+   ],
+   [
+    "interspeech",
+    0.04372411593794823
+   ],
+   [
+    "icassp",
+    0.031207110732793808
+   ],
+   [
+    "icml",
+    0.014284897595643997
+   ],
+   [
+    "aistats",
+    0.013208510354161263
+   ]
+  ]
+ },
+ {
+  "title": "Streaming speech recognition with small encoders",
+  "abstract": "We reduce the latency of a streaming speech recognizer with a compact encoder. Word error rate improves on noisy and far-field audio.",
+  "ranking": [
+   [
+    "interspeech",
+    0.5467630624771118
+   ],
+   [
+    "icassp",
+    0.37591487169265747
+   ],
+   [
+    "icml",
+    0.01093621738255024
+   ],
+   [
+    "emnlp",
+    0.01063243206590414
+   ],
+   [
+    "kdd",
+    0.006299856584519148
+   ]
+  ]
+ },
+ {
+  "title": "Segmenting lesions in brain MRI with few labels",
+  "abstract": "A segmentation network learns from few annotated scans. It improves Dice scores on brain MRI from three hospitals.",
+  "ranking": [
+   [
+    "midl",
+    0.5205130577087402
+   ],
+   [
+    "icassp",
+    0.2035040557384491
+   ],
+   [
+    "aistats",
+    0.03924855589866638
+   ],
+   [
+    "cvpr",
+    0.027463676407933235
+   ],
+   [
+    "interspeech",
+    0.02316775731742382
+   ]
+  ]
+ },
+ {
+  "title": "Ranking products from sparse clicks",
+  "abstract": "We study recommendation with sparse click logs. A graph model of users and items improves ranking online and offline, see https://example.org \\textbf{code}.",
+  "ranking": [
+   [
+    "sigir",
+    0.653972864151001
+   ],
+   [
+    "www",
+    0.13539621233940125
+   ],
+   [
+    "kdd",
+    0.06561736017465591
+   ],
+   [
+    "icml",
+    0.030251499265432358
+   ],
+   [
+    "chi",
+    0.020824329927563667
+   ]
+  ]
+ },
+ {
+  "title": "Diffusion models for video editing",
+  "abstract": "We edit videos with a text-to-image diffusion model while keeping frames consistent. Users prefer our edits over earlier methods from CVPR and ICLR, et al.",
+  "ranking": [
+   [
+    "iccv",
+    0.4639692008495331
+   ],
+   [
+    "cvpr",
+    0.20369437336921692
+   ],
+   [
+    "tmlr",
+    0.048036251217126846
+   ],
+   [
+    "neurips",
+    0.042108260095119476
+   ],
+   [
+    "ijcai",
+    0.036849308758974075
+   ]
+  ]
+ }
+]

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.openalex.org https://api.crossref.org; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Paper Reviewer</title>
+<meta name="description" content="Find where to submit your paper, and what to cite. Free, and your paper stays in your browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="#venues">Paper Reviewer</a>
+  <nav aria-label="Main">
+    <a href="#venues">Find venues</a>
+    <a href="#references">Find references</a>
+    <a href="#rates">Acceptance rates</a>
+    <a href="#study">Our study</a>
+    <a href="#app">Full app</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+
+<section id="venues">
+  <h1>Where should this paper go?</h1>
+  <p class="lead">Paste your title and abstract to see which of 24 AI and computer science venues publish work like it.</p>
+  <form id="venue-form">
+    <label>Title <input name="title" autocomplete="off" required></label>
+    <label>Abstract <textarea name="abstract" rows="8" required minlength="100"></textarea></label>
+    <fieldset><legend>Show</legend>
+      <label class="choice"><input type="radio" name="kind" value="" checked> All venues</label>
+      <label class="choice"><input type="radio" name="kind" value="conference"> Conferences</label>
+      <label class="choice"><input type="radio" name="kind" value="journal"> Journals</label>
+    </fieldset>
+    <div class="actions"><button>Find venues</button> <button type="button" class="quiet" id="example">Try an example</button></div>
+    <p class="note">Your paper never leaves your browser.</p>
+  </form>
+  <div id="venue-results" aria-live="polite"></div>
+</section>
+
+<section id="references" hidden>
+  <h1>What should you cite?</h1>
+  <p class="lead">Describe your idea, add a few keywords and choose the years.</p>
+  <form id="reference-form">
+    <label>Your idea <textarea name="idea" rows="3"></textarea></label>
+    <label>Keywords, separated by commas <input name="keywords" autocomplete="off" required placeholder="peer review, language models"></label>
+    <div class="row">
+      <label>From year <input name="first" type="number" min="1900" required></label>
+      <label>To year <input name="last" type="number" min="1900" required></label>
+      <label>How many <select name="count"><option>10</option><option selected>20</option><option>40</option></select></label>
+    </div>
+    <div class="actions"><button>Find papers</button></div>
+    <p class="note">Only your keywords and years are sent, to OpenAlex and Crossref. Your idea stays in your browser, where it ranks the results.</p>
+  </form>
+  <div id="reference-results" aria-live="polite"></div>
+</section>
+
+<section id="rates" hidden>
+  <h1>How hard is it to get in?</h1>
+  <p class="lead">Main-track acceptance rates, for the venues with a sourced figure.</p>
+  <div id="comparison"></div>
+  <h2>Look at one venue</h2>
+  <label class="narrow">Venue <select id="venue-pick"></select></label>
+  <div id="venue-detail" aria-live="polite"></div>
+</section>
+
+<section id="study" hidden>
+  <h1>Do rated examples help AI judge papers?</h1>
+  <p class="lead">Not clearly. We showed an AI model similar papers with their real review ratings before it judged a new one. It agreed with human reviewers about as well as it did without them.</p>
+  <div class="scroll"><table>
+    <caption>Agreement with reviewers on 600 ICLR 2027 abstracts (0 is none, 1 is perfect)</caption>
+    <thead><tr><th scope="col">What the model saw</th><th scope="col">Agreement</th><th scope="col">95% interval</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">No examples</th><td>0.435</td><td>0.368 to 0.498</td></tr>
+      <tr><th scope="row">Examples with middling ratings</th><td>0.423</td><td>0.354 to 0.487</td></tr>
+      <tr><th scope="row">Examples from low to high ratings</th><td>0.444</td><td>0.377 to 0.506</td></tr>
+      <tr><th scope="row">Low to high, plus reviewers' criticisms</th><td>0.442</td><td>0.376 to 0.505</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>The main question</b> was whether a wide range of ratings beats a narrow one. The difference was 0.021, with an interval from just below 0 to 0.042. That misses the bar we set in advance.</li>
+    <li><b>The plan came first.</b> The question, the analysis and a fingerprint of the paper list were published before the study ran.</li>
+    <li><b>One departure from the plan:</b> 12 papers were partly judged by a second model. Leaving them out changes no conclusion.</li>
+    <li><b>Limits:</b> one AI model, one conference, and abstracts only.</li>
+  </ul>
+  <p><a href="https://github.com/anukas242005-jpg/paper-reviewer/blob/main/docs/study-plan.md">Read the plan</a> or <a href="https://github.com/anukas242005-jpg/paper-reviewer/blob/main/docs/study-results.md">the full results</a>.</p>
+</section>
+
+<section id="app" hidden>
+  <h1>Get a full assessment</h1>
+  <p class="lead">The free app runs on your own computer. It reads your PDF, estimates how competitive the paper is and lists what to fix first.</p>
+  <p>It is separate from this site because the assessment uses your own Claude account. You need Python 3.11 or newer, 1 GB of free disk space and the <a href="https://code.claude.com/docs">Claude Code CLI</a>.</p>
+  <pre><code>git clone https://github.com/anukas242005-jpg/paper-reviewer
+cd paper-reviewer
+pip install -e .
+paper-reviewer fetch
+paper-reviewer train
+paper-reviewer app</code></pre>
+  <p>To see where your paper would rank among real ICLR submissions, also run <code>paper-reviewer fetch --reviews</code>. It downloads another 1.9 GB.</p>
+  <h2>How far to trust it</h2>
+  <p>On 60 ICLR 2027 papers, its ranking estimates agreed with reviewers at 0.53, with a 95% interval from 0.29 to 0.72. One human reviewer agreed with the others at 0.58. Treat it as one opinion, not a chance of acceptance.</p>
+  <p><a href="https://github.com/anukas242005-jpg/paper-reviewer">See the code and instructions on GitHub</a></p>
+</section>
+
+</main>
+<noscript><p>This site needs JavaScript, because everything runs in your browser.</p></noscript>
+<footer>
+  <p>Acceptance rates: <a href="https://openaccept.org">OpenAccept</a>, CC BY-SA 4.0. Not an official source. Papers found through <a href="https://openalex.org">OpenAlex</a> and <a href="https://www.crossref.org">Crossref</a>.</p>
+  <p><a href="https://github.com/anukas242005-jpg/paper-reviewer">Source code</a></p>
+</footer>
+<div id="tip" role="status" hidden></div>
+</body>
+</html>
