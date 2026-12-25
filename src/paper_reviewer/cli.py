@@ -4,6 +4,7 @@ import argparse
 import json
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 from . import config
@@ -29,6 +30,26 @@ def analyze(args):
         Path(args.output).write_text(text, "utf-8")
 
 
+def find_references(args):
+    from . import references
+
+    try:
+        papers, problems = references.find(
+            args.idea, references.parse_keywords(args.keywords), args.first, args.last, args.count
+        )
+    except (ValueError, references.SearchFailed) as e:
+        raise SystemExit(str(e)) from e
+    for problem in problems:
+        print(f"Note: {problem}\n")
+    for i, p in enumerate(papers, 1):
+        print(f"{i}. {p.title} ({p.year})\n   {', '.join(p.authors[:3])}\n   {p.url}")
+    if not papers:
+        print("No papers found. Try broader keywords or more years.")
+    elif args.bib:
+        Path(args.bib).write_text(references.bibtex(papers), "utf-8")
+        print(f"\nSaved {len(papers)} references to {args.bib}")
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="paper-reviewer", description=__import__("paper_reviewer").__doc__)
@@ -42,6 +63,13 @@ def main(argv=None):
     p.add_argument("--venue", choices=sorted(CATALOG), help="venue to assess for (default: best match)")
     p.add_argument("--match-only", action="store_true", help="only match venues; nothing is sent to Claude")
     p.add_argument("--output", help="also save the report to this Markdown file")
+    p = sub.add_parser("references", help="find papers to cite for an idea")
+    p.add_argument("idea", help="used only on this computer, to rank the results")
+    p.add_argument("--keywords", required=True, help="separated by commas; sent to OpenAlex, Crossref and arXiv")
+    p.add_argument("--from", dest="first", type=int, default=date.today().year - 5, metavar="YEAR")
+    p.add_argument("--to", dest="last", type=int, default=date.today().year, metavar="YEAR")
+    p.add_argument("--count", type=int, default=20)
+    p.add_argument("--bib", help="also save the list to this BibTeX file")
     sub.add_parser("app", help="open the web page")
     sub.add_parser("build", help="experiment: choose test papers and retrieve reviews")
     p = sub.add_parser("run", help="experiment: generate and match feedback")
@@ -74,6 +102,8 @@ def main(argv=None):
         print(json.dumps(evaluate(), indent=2))
     elif args.command == "analyze":
         analyze(args)
+    elif args.command == "references":
+        find_references(args)
     elif args.command == "app":
         # Only reachable from this computer, and no usage statistics.
         options = ["--server.address", "localhost", "--browser.gatherUsageStats", "false"]

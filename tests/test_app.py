@@ -2,7 +2,7 @@ import streamlit as st
 from conftest import make_assessment
 from streamlit.testing.v1 import AppTest
 
-from paper_reviewer import assistant, config, model, ui
+from paper_reviewer import assistant, config, model, references, ui
 
 APP = model.__file__.replace("model.py", "app.py")
 ABSTRACT = "We study sentence parsing and translation with a dialogue corpus. " * 3
@@ -62,3 +62,18 @@ def test_failed_assessment_is_reported(monkeypatch, tmp_path, tiny_model):
     app.text_area[0].input(ABSTRACT).run()
     app.button[0].click().run()
     assert "not logged in" in app.error[0].value
+
+
+def test_find_references_works_without_the_venue_model(monkeypatch, tmp_path):
+    paper = references.Reference("Review <b>tools</b>", ("A Author",), 2024, "About.", "https://e.org/1")
+    asked = []
+    monkeypatch.setattr(references, "find", lambda *a: asked.append(a) or ([paper], ["OpenAlex is busy."]))
+    app = open_app(monkeypatch, tmp_path, None)
+    app.text_area[0].input("My idea")
+    app.text_input[0].input("peer review, scores")
+    app.number_input[0].set_value(2021)
+    app.button[0].click().run()
+    assert not app.exception
+    assert asked[0][:3] == ("My idea", ["peer review", "scores"], 2021)
+    assert any("Review \\<b\\>tools" in m.value for m in app.markdown)
+    assert "OpenAlex is busy." in [w.value for w in app.warning]

@@ -8,6 +8,8 @@ Give it a PDF, or just a title and abstract. You get:
 2. **Competitiveness.** Scores with reasons for novelty, soundness, evidence, clarity and venue fit, and an overall level. For machine learning venues, it also estimates where your paper ranks among real ICLR submissions.
 3. **Improvements.** A prioritised list of weaknesses, each with a concrete fix, informed by real reviews of similar papers.
 
+It can also **find papers to cite**. Describe your idea, add keywords and choose the years. You get a ranked list from OpenAlex, Crossref and arXiv, which you can download as BibTeX.
+
 You can also browse each venue: its acceptance rates over time and what sets its accepted papers apart.
 
 ## Get started
@@ -33,11 +35,14 @@ To ground the improvements in real reviews, also run `paper-reviewer fetch --rev
 paper-reviewer analyze paper.pdf --match-only        # venues only; nothing leaves your computer
 paper-reviewer analyze paper.pdf                     # full report for the best match
 paper-reviewer analyze paper.pdf --venue emnlp --output report.md
+paper-reviewer references "your idea" --keywords "peer review, language models" --from 2023 --to 2026 --bib refs.bib
 ```
 
 ## Privacy
 
 Venue matching runs on your computer. Assessing a paper sends its text to Claude through your own account. A copy of each result is kept in `results/` on your computer.
+
+Finding references sends only your keywords and years to OpenAlex, Crossref and arXiv. Your idea is used on your computer to rank the results. OpenAlex limits anonymous searches when it is busy; a free key in `OPENALEX_API_KEY` avoids that.
 
 ## How far to trust it
 
@@ -70,6 +75,7 @@ src/paper_reviewer/
   app.py, ui.py   web page and its visual pieces
   cli.py          commands
   assistant.py    venue matching, assessment and report
+  references.py   finding papers to cite
   model.py        venue model, training and testing
   venues.py       venue list and acceptance rates
   pdf.py          reading PDFs

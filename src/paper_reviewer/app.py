@@ -1,10 +1,11 @@
 """Web page. Start it with: paper-reviewer app"""
 
 import json
+from datetime import date
 
 import streamlit as st
 
-from paper_reviewer import anchors, assistant, config, model, ui
+from paper_reviewer import anchors, assistant, config, model, references, ui
 from paper_reviewer.pdf import Paper, UnreadablePaper, read_pdf
 from paper_reviewer.ui import plain
 from paper_reviewer.venues import CATALOG, acceptance_rates
@@ -193,14 +194,74 @@ def venue_page():
     )
 
 
+def show_references(papers, keywords):
+    st.subheader("Papers to consider citing")
+    st.caption("Closest to your idea first. Read a paper before you cite it: this compares wording, not quality.")
+    chosen = []
+    for i, p in enumerate(papers, 1):
+        with st.container(border=True):
+            names = ", ".join(p.authors[:3]) + (" and others" if len(p.authors) > 3 else "")
+            st.markdown(f"**{i}\\. [{plain(p.title)}]({p.url})**")
+            details = [names, str(p.year), p.published_in]
+            if p.citations is not None:
+                details.append(f"cited {p.citations:,} times")
+            st.caption(plain(" · ".join(d for d in details if d)))
+            if len(keywords) > 1:
+                st.caption("Mentions: " + plain(", ".join(p.matched)))
+            if p.abstract:
+                with st.expander("Abstract"):
+                    st.markdown(plain(p.abstract))
+            if st.checkbox("Add to my list", key=f"cite-{p.url}"):
+                chosen.append(p)
+    name = f"Download my list ({len(chosen)})" if chosen else f"Download all {len(papers)}"
+    st.download_button(
+        f"{name} as BibTeX", references.bibtex(chosen or papers), "references.bib", icon=":material/download:"
+    )
+
+
+def reference_page():
+    st.markdown("Describe your idea and get papers to cite, from the years you choose.")
+    this_year = date.today().year
+    with st.form("references", border=False):
+        idea = st.text_area("Your idea", height=120, placeholder="What you want to study, in a sentence or two")
+        words = st.text_input("Keywords, separated by commas", placeholder="peer review, language models")
+        first, last, count = st.columns(3)
+        start = first.number_input("From year", 1900, this_year, this_year - 5)
+        end = last.number_input("To year", 1900, this_year, this_year)
+        number = count.selectbox("How many papers", [10, 20, 40], index=1)
+        pressed = st.form_submit_button("Find papers", type="primary")
+    st.caption("Only keywords and years are sent, to OpenAlex, Crossref and arXiv. Your idea stays on this computer.")
+    if pressed:
+        st.session_state.pop("found", None)
+        keywords = references.parse_keywords(words)
+        try:
+            with st.spinner("Searching. This can take up to a minute."):
+                st.session_state["found"] = (keywords, *references.find(idea, keywords, start, end, number))
+        except (ValueError, references.SearchFailed) as e:
+            st.error(str(e))
+    if "found" in st.session_state:
+        keywords, papers, problems = st.session_state["found"]
+        for problem in problems:
+            st.warning(problem)
+        if papers:
+            show_references(papers, keywords)
+        else:
+            st.info("No papers found. Try broader keywords or more years.")
+
+
 st.html(ui.CSS)
 st.title("Paper Reviewer")
 st.markdown("Match your paper to suitable venues, see how competitive it is, and strengthen it before you submit.")
-if not (config.MODELS / model.MODEL_FILE).exists():
-    st.warning("Setup needed. Run `paper-reviewer fetch`, then `paper-reviewer train`, and reload this page.")
-    st.stop()
-yours, explore = st.tabs(["Your paper", "Explore venues"])
-with yours:
-    paper_page()
-with explore:
-    venue_page()
+ready = (config.MODELS / model.MODEL_FILE).exists()
+if not ready:
+    st.warning(
+        "Venue matching needs setup. Run `paper-reviewer fetch`, then `paper-reviewer train`, and reload this page."
+    )
+tabs = st.tabs(["Your paper", "Explore venues", "Find references"] if ready else ["Find references"])
+with tabs[-1]:
+    reference_page()
+if ready:
+    with tabs[0]:
+        paper_page()
+    with tabs[1]:
+        venue_page()
