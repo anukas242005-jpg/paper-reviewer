@@ -70,3 +70,7 @@ The setups gave similar estimates: `wide` and `narrow` differed by 1.9 points ou
 - One model, one conference, abstracts only.
 - The examples come from ICLR 2026 and the test papers from ICLR 2027, which used different rating scales. Percentiles make them comparable only roughly.
 - Reviewers disagree with each other, which limits the agreement any method can reach.
+
+## Changes after publication
+
+- 2026-12-25: the study is complete. See [the results](study-results.md), including one departure from this plan: 12 papers were partly judged by a second model.
