@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.openalex.org https://api.crossref.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self' https://api.openalex.org https://api.crossref.org https://api.anthropic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
 <title>Paper Reviewer: find where to submit your paper</title>
-<meta name="description" content="Find where to submit your paper, and what to cite. Free, and your paper stays in your browser.">
+<meta name="description" content="Find where to submit your paper, what to fix first and what to cite. Free, with no sign-up.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Paper Reviewer: find where to submit your paper">
-<meta property="og:description" content="Match your abstract to 24 AI and computer science venues, compare acceptance rates and find papers to cite. Free, in your browser.">
+<meta property="og:description" content="Match your abstract to 24 AI and computer science venues, compare acceptance rates and find papers to cite. Free, with no sign-up.">
 <meta property="og:url" content="https://anukas242005-jpg.github.io/paper-reviewer/">
 <meta property="og:image" content="https://anukas242005-jpg.github.io/paper-reviewer/share.png">
 <meta property="og:image:alt" content="Paper Reviewer. Find the right home for your paper.">
@@ -26,11 +26,11 @@
 <header>
   <a class="brand" href="#home"><span>Paper</span> Reviewer</a>
   <nav aria-label="Main">
+    <a href="#improve">Improve</a>
     <a href="#venues">Venues</a>
     <a href="#references">References</a>
     <a href="#rates">Rates</a>
     <a href="#study">Study</a>
-    <a href="#app">App</a>
   </nav>
 </header>
 <main id="main" tabindex="-1">
@@ -39,9 +39,9 @@
   <div class="hero">
     <div>
       <h1>Find the right home for your paper</h1>
-      <p class="lead">See which AI and computer science venues publish work like yours, how hard they are to get into, and what to cite before you submit.</p>
+      <p class="lead">See which AI and computer science venues publish work like yours, what to fix before you submit, and what to cite.</p>
       <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="quiet" href="#venues" id="hero-example">See an example</a></p>
-      <p class="note">Free, with no sign-up. Your paper stays in your browser.</p>
+      <p class="note">Free, with no sign-up. Your paper stays in your browser unless you ask for AI feedback.</p>
     </div>
     <figure class="sample">
       <blockquote>Question <mark>answering</mark> <mark>systems</mark> often fail in <mark>languages</mark> with little training data. We present a <mark>retrieval</mark> method that finds supporting passages across <mark>languages</mark>&hellip;</blockquote>
@@ -57,9 +57,10 @@
   <h2 class="big">What you can do here</h2>
   <ul class="tools">
     <li><h3><a href="#venues">Match your paper to a venue</a></h3><p>Paste a title and abstract. 24 conferences and journals are ranked as you type, with the words behind each match.</p></li>
+    <li><h3><a href="#improve">Check and improve your paper</a></h3><p>Upload a PDF to see what is missing, such as limitations or error bars. With your own Claude key, you also get AI feedback.</p></li>
     <li><h3><a href="#references">Find papers to cite</a></h3><p>Describe your idea, add keywords and choose the years. Tick the papers you want and download them as BibTeX.</p></li>
     <li><h3><a href="#rates">Compare acceptance rates</a></h3><p>See 10 main conferences side by side, how their rates changed, and the topics that set each venue apart.</p></li>
-    <li><h3><a href="#app">Get a full assessment</a></h3><p>The free desktop app reads your whole PDF, estimates how competitive it is and lists what to fix first. It needs a Claude account.</p></li>
+    <li><h3><a href="#app">Compare with rated papers</a></h3><p>The free desktop app also estimates where your paper would rank among real ICLR submissions. It needs a Claude account.</p></li>
   </ul>
 
   <div class="how">
@@ -74,9 +75,9 @@
   <h2 class="big">Common questions</h2>
   <div class="faq">
     <details><summary>Will it tell me if my paper will be accepted?</summary><p>No. A match means your paper is about the same things as papers the venue accepts. It says nothing about quality, and no tool can promise acceptance.</p></details>
-    <details><summary>Is it really free?</summary><p>Yes. This website is free to use. The desktop app is free too, but its assessment uses your own Claude account, which has its own limits or costs.</p></details>
-    <details><summary>What do you do with my paper?</summary><p>Nothing. Venue matching happens in your browser. When you search for references, only your keywords and years are sent, to OpenAlex and Crossref. Your idea is not.</p></details>
-    <details><summary>Which fields does it cover?</summary><p>Venue matching covers 24 venues in AI and computer science. The reference search covers all fields.</p></details>
+    <details><summary>Is it really free?</summary><p>Yes, apart from AI feedback. That uses your own Claude account, on this site and in the desktop app, so Anthropic may charge you. Everything else costs nothing.</p></details>
+    <details><summary>What do you do with my paper?</summary><p>We never receive it. Venue matching and the PDF checks happen in your browser. If you ask for AI feedback, your browser sends the text straight to Anthropic with your own key. When you search for references, only your keywords and years are sent, to OpenAlex and Crossref.</p></details>
+    <details><summary>Which fields does it cover?</summary><p>Venue matching and AI feedback cover 24 venues in AI and computer science. The PDF checks suit papers with experiments best, and work in English only. The reference search covers all fields.</p></details>
     <details><summary>Where do the acceptance rates come from?</summary><p>From OpenAccept, a public collection. They are not official figures, so check the venue's own site before you rely on one.</p></details>
   </div>
 </section>
@@ -90,7 +91,7 @@
       <input id="title" name="title" autocomplete="off">
       <div class="label-row"><label for="abstract">Abstract</label><button type="button" class="link" id="example">Try an example</button></div>
       <div class="marker"><div class="marks" aria-hidden="true"></div><textarea id="abstract" name="abstract" rows="13" spellcheck="false" aria-describedby="private"></textarea></div>
-      <div class="label-row"><p class="note" id="private">Your paper never leaves your browser.</p><button type="button" class="link" id="clear" hidden>Clear</button></div>
+      <div class="label-row"><p class="note" id="private">This text never leaves your browser.</p><button type="button" class="link" id="clear" hidden>Clear</button></div>
     </form>
     <div class="panel">
       <div class="panel-head"><h2>Best matches</h2>
@@ -102,6 +103,36 @@
       </div>
       <div id="venue-results"></div>
       <p class="hide" role="status" id="venue-status"></p>
+    </div>
+  </div>
+</section>
+
+<section id="improve" hidden>
+  <h1>What should you fix before you submit?</h1>
+  <p class="lead">Choose your paper as a PDF. You get a list of what is missing or worth a second look, and AI feedback if you want it.</p>
+  <div class="split search">
+    <div class="stack">
+      <form id="improve-form">
+        <label class="drop" id="drop"><input type="file" id="pdf" accept="application/pdf,.pdf"><span class="primary">Choose a PDF</span><span id="file-name">or drop it here</span></label>
+        <p class="note">The checks are free and run in your browser. Your paper is not uploaded.</p>
+        <button type="button" id="to-venues" hidden>Match this paper to venues</button>
+      </form>
+      <form id="ai-form" hidden>
+        <h2>Get AI feedback</h2>
+        <p class="note">Claude reads the whole text and suggests fixes, as a reviewer would. You need your own <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude API key</a>. A typical paper should cost you about $0.05 to $0.15.</p>
+        <label for="ai-venue">Where you plan to submit</label>
+        <select id="ai-venue" name="venue"></select>
+        <label for="ai-key">Your API key</label>
+        <input id="ai-key" name="key" type="password" autocomplete="off" spellcheck="false" required placeholder="sk-ant-…">
+        <button class="primary">Get AI feedback</button>
+        <p class="note"><b>This sends your paper's text to Anthropic,</b> the company behind Claude, with your key. Neither passes through us. This page forgets your key when you close or reload it.</p>
+      </form>
+    </div>
+    <div class="stack">
+      <div id="ai-results" aria-live="polite"></div>
+      <div class="panel" id="check-results" aria-live="polite">
+        <p class="empty"><b>Your results will appear here</b>The checks cover your abstract, limitations, comparisons, statistics, figures, references and unfinished text.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -182,7 +213,7 @@ paper-reviewer app</code></pre></div>
 <footer>
   <div class="foot">
     <div><p class="brand"><span>Paper</span> Reviewer</p><p>A free project that helps researchers choose where to submit and what to cite.</p></div>
-    <ul><li><a href="#venues">Match a venue</a></li><li><a href="#references">Find references</a></li><li><a href="#rates">Acceptance rates</a></li></ul>
+    <ul><li><a href="#improve">Improve your paper</a></li><li><a href="#venues">Match a venue</a></li><li><a href="#references">Find references</a></li><li><a href="#rates">Acceptance rates</a></li></ul>
     <ul><li><a href="#study">Our study</a></li><li><a href="#app">Desktop app</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer">Source code</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer/issues">Report a problem</a></li></ul>
   </div>
   <p>Acceptance rates: <a href="https://openaccept.org">OpenAccept</a>, CC BY-SA 4.0. Not an official source. Papers found through <a href="https://openalex.org">OpenAlex</a> and <a href="https://www.crossref.org">Crossref</a>. Not affiliated with any venue.</p>

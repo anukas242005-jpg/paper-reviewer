@@ -2,7 +2,7 @@
 
 An AI assistant that matches a paper to suitable venues, estimates how competitive it is, and suggests improvements to strengthen it before submission.
 
-**[Try the website](https://anukas242005-jpg.github.io/paper-reviewer/)** to match venues, find references and browse acceptance rates in your browser. The full app below adds the assessment, which needs your own Claude account.
+**[Try the website](https://anukas242005-jpg.github.io/paper-reviewer/)** to check a PDF for gaps, match venues, find references and browse acceptance rates in your browser. AI feedback there needs your own Claude API key. The full app below also compares your paper with rated ICLR submissions, using your Claude account.
 
 Give it a PDF, or just a title and abstract. You get:
 

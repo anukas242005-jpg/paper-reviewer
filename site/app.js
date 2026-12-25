@@ -1,4 +1,5 @@
 import * as core from "./core.js";
+import { setUp as setUpImprove } from "./improve.js";
 
 const $ = (s) => document.querySelector(s);
 const percent = (x, digits = 0) => `${(x * 100).toFixed(digits)}%`;
@@ -160,6 +161,10 @@ $("#hero-example").addEventListener("click", () => fill(EXAMPLE.title, EXAMPLE.a
 $("#clear").addEventListener("click", () => { fill("", ""); fields.title.focus(); });
 drawVenues();
 
+/* ---------- Improve ---------- */
+
+setUpImprove({ $, el, message, facts, save, matchVenues: (title, abstract) => { fill(title, abstract); location.hash = "venues"; } });
+
 /* ---------- Find references ---------- */
 
 const pause = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
@@ -181,8 +186,8 @@ async function searchOpenAlex(keywords, first, last) {
 }
 const searchCrossref = async (...query) => core.readCrossref(await ask(core.crossrefUrl(...query)));
 
-function save(name, text) {
-  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/x-bibtex" })), download: name });
+function save(name, text, type = "application/x-bibtex") {
+  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
