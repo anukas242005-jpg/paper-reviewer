@@ -149,12 +149,15 @@ export function crossrefUrl(keywords, first, last) {
   })}`;
 }
 
+// Notices about a paper carry its title but are not something to cite.
+const NOTICE = /^(publisher |author )?(correction|erratum|corrigendum|retraction|retracted)\b.{0,12}:/i;
 const isPreprint = (p) => !p.publishedIn || p.publishedIn === "arXiv";
 
 /** One entry per title. The published version wins, and missing details are filled in from the other. */
 export function merge(papers) {
   const kept = new Map();
   for (const p of papers) {
+    if (NOTICE.test(p.title)) continue;
     const key = p.title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "") || p.title;
     const old = kept.get(key);
     if (!old) {
@@ -238,4 +241,16 @@ export function bibtex(papers) {
       return `@${isPreprint(p) ? "misc" : "article"}{${key},\n${lines.join("")}}\n`;
     })
     .join("\n");
+}
+
+/* ---------- Highlighting ---------- */
+
+/** Splits text into [piece, marked] pairs. Plurals match too. Marks single words, or only whole phrases. */
+export function markWords(text, phrases, wholePhrases = false) {
+  const targets = wholePhrases ? phrases : phrases.flatMap((p) => p.split(" ")).filter((w) => w.length > 1);
+  if (!targets.length) return [[text, false]];
+  const word = (w) => `${escapeRegExp(w.replace(/s$/, "") || w)}${wordChar}{0,3}`;
+  const ends = targets.map((p) => p.toLowerCase().split(" ").map(word).join("[^\\p{L}\\p{N}_]+")).join("|");
+  const pieces = text.split(new RegExp(`((?<!${wordChar})(?:${ends})(?!${wordChar}))`, "giu"));
+  return pieces.map((p, i) => [p, i % 2 === 1]).filter(([p]) => p);
 }

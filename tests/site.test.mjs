@@ -51,6 +51,11 @@ test("both sources are read and merged", () => {
 
 const paper = (title, abstract = "", more = {}) => ({ title, abstract, authors: ["Zoë Müller"], year: 2024, url: "https://e.org", publishedIn: "", doi: "", arxivId: "", citations: null, ...more });
 
+test("notices about papers are left out", () => {
+  const titles = ["Publisher Correction: A", "Retraction Note: B", "Error correction: a survey", "Correction of bias"];
+  assert.deepEqual(core.merge(titles.map((t) => paper(t))).map((p) => p.title), titles.slice(2));
+});
+
 test("the idea decides the order, and papers without a keyword are dropped", () => {
   const found = core.rankPapers(
     [paper("Peer review in medicine", "Hospital journals and editors."), paper("Peer review calibration", "Calibrating scores with similar papers."), paper("Compositional art", "Paintings.")],
@@ -63,4 +68,14 @@ test("BibTeX is escaped and its keys are unique", () => {
   const text = core.bibtex([paper("Costs & {gains}", "", { publishedIn: "J" }), paper("Costs again", "", { arxivId: "1" })]);
   assert.ok(text.includes("@article{muller2024costs,") && text.includes("@misc{muller2024costs2,"));
   assert.ok(text.includes("title = {{Costs \\& gains}}") && text.includes("eprint = {1}"));
+});
+
+test("highlighting keeps the text and marks whole words", () => {
+  const text = "Models <b>answer</b> questions; remodel.";
+  const pieces = core.markWords(text, ["question answering", "model"]);
+  assert.equal(pieces.map(([p]) => p).join(""), text);
+  assert.deepEqual(pieces.filter(([, m]) => m).map(([p]) => p), ["Models", "questions"]);
+  const whole = core.markWords("Large models, large language models.", ["large language model"], true);
+  assert.deepEqual(whole.filter(([, m]) => m).map(([p]) => p), ["large language models"]);
+  assert.deepEqual(core.markWords("a", []), [["a", false]]);
 });

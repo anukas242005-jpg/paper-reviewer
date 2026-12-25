@@ -38,6 +38,11 @@ def test_reading_both_sources_and_merging():
     assert one.published_in == "Science & Review" and one.arxiv_id == "2401.00001" and one.citations == 7
 
 
+def test_notices_are_left_out():
+    titles = ["Publisher Correction: A", "Retraction Note: B", "Error correction: a survey", "Correction of bias"]
+    assert [p.title for p in refs.merge([paper(t) for t in titles])] == titles[2:]
+
+
 def test_rank_prefers_the_idea_and_drops_papers_without_any_keyword():
     papers = [
         paper("Peer review in medicine", abstract="Hospital journals and editors."),

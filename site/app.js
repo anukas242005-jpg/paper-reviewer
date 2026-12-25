@@ -7,7 +7,7 @@ const percent = (x, digits = 0) => `${(x * 100).toFixed(digits)}%`;
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
-    if (k === "width") node.style.width = v;
+    if (["width", "height", "left"].includes(k)) node.style[k] = v;
     else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
     else if (v !== undefined && v !== false) node.setAttribute(k, v === true ? "" : v);
   }
@@ -16,6 +16,8 @@ function el(tag, props = {}, ...children) {
 }
 
 const message = (text) => el("p", { class: "message", role: "alert" }, text);
+const highlighted = (text, phrases, whole) => core.markWords(text, phrases, whole).map(([piece, on]) => (on ? el("mark", {}, piece) : piece));
+const describe = (v) => `${v.kind[0].toUpperCase()}${v.kind.slice(1)}, ${v.field}`;
 
 /* ---------- Pages ---------- */
 
@@ -45,9 +47,13 @@ async function get(url) {
 }
 const facts = get("data/venues.json").then((r) => r.json());
 let loading;
+let ready = false;
 function loadModel() {
   loading ??= Promise.all([facts, get("data/terms.txt").then((r) => r.text()), get("data/weights.bin").then((r) => r.arrayBuffer())])
-    .then(([f, terms, weights]) => core.makeModel(f, terms.split("\n"), weights))
+    .then(([f, terms, weights]) => {
+      ready = true;
+      return core.makeModel(f, terms.split("\n"), weights);
+    })
     .catch((e) => {
       loading = undefined;
       throw e;
@@ -63,49 +69,92 @@ const EXAMPLE = {
     "Question answering systems often fail in languages with little training data. We present a retrieval method that finds supporting passages across languages and a decoder that cites them while it writes. On a new benchmark of 12 languages, our approach improves answer accuracy and reduces unsupported claims compared with strong multilingual baselines. A study with native speakers shows that cited answers are easier to verify. We release the benchmark, the annotations and our code.",
 };
 
-function meter(share) {
-  const bar = el("div", { class: "meter", role: "img", "aria-label": `${percent(share)} match` }, el("i", { width: percent(Math.max(share, 0.02)) }));
-  return el("div", {}, el("b", {}, percent(share)), " match", bar);
+const venueForm = $("#venue-form");
+const fields = venueForm.elements;
+const marks = $(".marks");
+const MIN_TEXT = 100;
+let chosen = null; // the venue whose words are highlighted
+let showAll = false;
+
+function drawMarks(phrases) {
+  // The extra line keeps the copy as tall as the textarea when the text ends in a line break.
+  marks.replaceChildren(...highlighted(fields.abstract.value, phrases), "\n");
+  marks.scrollTop = fields.abstract.scrollTop;
 }
 
-const venueForm = $("#venue-form");
-venueForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const { title, abstract, kind } = Object.fromEntries(new FormData(venueForm));
+function venueRow(model, { key, share, shared }, open) {
+  const v = model.venues[key];
+  const rate = v.rates[0];
+  const row = el(
+    "button", { type: "button", class: "match", "aria-expanded": String(open), "data-key": key, onclick: async () => { chosen = open ? "" : key; await drawVenues(); $(`[data-key="${key}"]`)?.focus(); } },
+    el("span", {}, v.name),
+    el("span", { class: "meter" }, el("i", { width: percent(Math.max(share, 0.01)) })),
+    el("b", {}, percent(share)),
+  );
+  if (!open) return el("li", {}, row);
+  return el(
+    "li", {}, row,
+    el("div", { class: "why" },
+      el("p", { class: "meta" }, describe(v) + (rate ? `. Accepted ${percent(rate.accepted / rate.submitted)} of papers in ${rate.year}.` : ". No sourced acceptance rate.")),
+      shared.length ? el("p", {}, "Your words that point here:") : null,
+      shared.length ? el("ul", { class: "tags pen" }, ...shared.map((s) => el("li", {}, s))) : null),
+  );
+}
+
+async function drawVenues() {
   const out = $("#venue-results");
-  out.replaceChildren(el("p", { class: "note" }, "Matching. The first time takes a few seconds."));
-  try {
-    const model = await loadModel();
-    const found = core.rankVenues(model, title, abstract).filter((v) => !kind || model.venues[v.key].kind === kind).slice(0, 5);
-    const items = found.map(({ key, share, shared }, i) => {
-      const v = model.venues[key];
-      const rate = v.rates[0];
-      return el(
-        "li", {},
-        el(
-          "div", { class: "venue-head" },
-          el("h3", {}, `${i + 1}. ${v.name}`),
-          meter(share),
-          el("p", { class: "meta" }, rate ? `${percent(rate.accepted / rate.submitted)} accepted in ${rate.year}` : "No sourced rate"),
-        ),
-        el("p", { class: "meta" }, `${v.kind[0].toUpperCase()}${v.kind.slice(1)}, ${v.field}`),
-        shared.length ? el("p", { class: "meta" }, `Shared terms: ${shared.join(", ")}`) : null,
-      );
-    });
-    out.replaceChildren(
-      el("h2", {}, "Suitable venues"),
-      el("ol", { class: "results" }, ...items),
-      el("p", { class: "note" }, `This compares your topic and wording with accepted papers. It is not a chance of acceptance. In testing, the true venue was in the top 3 for ${percent(model.top3)} of papers.`),
-    );
-  } catch {
-    out.replaceChildren(message("The venue data could not be loaded. Check your connection and try again."));
+  const { title, abstract } = { title: fields.title.value, abstract: fields.abstract.value };
+  $("#clear").hidden = !title && !abstract;
+  const missing = MIN_TEXT - abstract.trim().length;
+  if (missing > 0) {
+    drawMarks([]);
+    const started = abstract.trim().length > 0;
+    out.replaceChildren(el("p", { class: "empty" }, el("b", {}, started ? "Keep going" : "Nothing to match yet"),
+      started ? `${missing} more characters and the ranking starts.` : "Paste an abstract, or try the example to see how it works."));
+    return;
   }
+  if (!ready) out.replaceChildren(el("p", { class: "empty" }, el("b", {}, "Loading the venue data"), "This happens once and takes a few seconds."));
+  let model;
+  try {
+    model = await loadModel();
+  } catch {
+    out.replaceChildren(message("The venue data could not be loaded. Check your connection, then edit your text to try again."));
+    return;
+  }
+  if (abstract !== fields.abstract.value || title !== fields.title.value) return; // newer text is on its way
+  const kind = $("input[name=kind]:checked").value;
+  const all = core.rankVenues(model, title, abstract).filter((v) => !kind || model.venues[v.key].kind === kind);
+  const shown = showAll ? all : all.slice(0, 6);
+  if (chosen === null || (chosen && !shown.some((v) => v.key === chosen))) chosen = shown[0].key;
+  drawMarks(all.find((v) => v.key === chosen)?.shared || []);
+  const more = all.length > 6 ? el("button", { type: "button", class: "link more", onclick: () => { showAll = !showAll; drawVenues(); } }, showAll ? "Show fewer" : `Show all ${all.length}`) : null;
+  out.replaceChildren(
+    el("ol", { class: "matches" }, ...shown.map((v) => venueRow(model, v, v.key === chosen))),
+    ...(more ? [more] : []),
+    el("p", { class: "note" }, `A match compares topic and wording with accepted papers. It is not a chance of acceptance. In testing, the true venue was in the top 3 for ${percent(model.top3)} of papers.`),
+  );
+  $("#venue-status").textContent = `Best match: ${model.venues[all[0].key].name}, ${percent(all[0].share)}.`;
+}
+
+let timer;
+venueForm.addEventListener("input", () => {
+  chosen = null;
+  clearTimeout(timer);
+  timer = setTimeout(drawVenues, 120);
 });
-$("#example").addEventListener("click", () => {
-  venueForm.elements.title.value = EXAMPLE.title;
-  venueForm.elements.abstract.value = EXAMPLE.abstract;
-  venueForm.requestSubmit();
-});
+venueForm.addEventListener("submit", (event) => event.preventDefault());
+venueForm.addEventListener("focusin", () => loadModel().catch(() => {}), { once: true });
+fields.abstract.addEventListener("scroll", () => (marks.scrollTop = fields.abstract.scrollTop));
+for (const radio of document.querySelectorAll("input[name=kind]")) radio.addEventListener("change", () => { chosen = null; drawVenues(); });
+function fill(title, abstract) {
+  fields.title.value = title;
+  fields.abstract.value = abstract;
+  chosen = null;
+  drawVenues();
+}
+$("#example").addEventListener("click", () => fill(EXAMPLE.title, EXAMPLE.abstract));
+$("#clear").addEventListener("click", () => { fill("", ""); fields.title.focus(); });
+drawVenues();
 
 /* ---------- Find references ---------- */
 
@@ -134,30 +183,43 @@ function save(name, text) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function showPapers(out, papers, problems) {
-  const chosen = new Set();
-  const button = el("button", { type: "button", onclick: () => save("references.bib", core.bibtex(chosen.size ? papers.filter((p) => chosen.has(p)) : papers)) });
-  const label = () => (button.textContent = chosen.size ? `Download my list (${chosen.size}) as BibTeX` : `Download all ${papers.length} as BibTeX`);
+const ORDERS = {
+  "Closest to your idea": (a, b) => b.score - a.score,
+  Newest: (a, b) => b.year - a.year || b.score - a.score,
+  "Most cited": (a, b) => (b.citations ?? -1) - (a.citations ?? -1),
+};
+
+function paperItem(p, keywords, list, changed) {
+  const names = p.authors.slice(0, 3).join(", ") + (p.authors.length > 3 ? " and others" : "");
+  const cited = p.citations ? `cited ${p.citations.toLocaleString("en")} ${p.citations === 1 ? "time" : "times"}` : "";
+  const safe = p.url.startsWith("https://") ? p.url : undefined;
+  const box = el("input", { type: "checkbox", "aria-label": `Add to my list: ${p.title}`, onchange: () => { box.checked ? list.add(p) : list.delete(p); changed(); } });
+  box.checked = list.has(p);
+  const text = p.abstract ? el("p", { class: "text clamp" }, ...highlighted(p.abstract, keywords, true)) : null;
+  const more = p.abstract.length > 180 ? el("button", { type: "button", class: "link", "aria-expanded": "false", onclick: () => {
+    const open = !text.classList.toggle("clamp");
+    more.textContent = open ? "Show less" : "Read the abstract";
+    more.setAttribute("aria-expanded", String(open));
+  } }, "Read the abstract") : null;
+  return el("li", {}, box, el("div", {},
+    el("h3", {}, el("a", { href: safe, target: "_blank", rel: "noopener noreferrer" }, p.title)),
+    el("p", { class: "meta" }, [names, p.year, p.publishedIn, cited].filter(Boolean).join(" · ")), text, more));
+}
+
+function showPapers(out, papers, problems, keywords) {
+  const list = new Set();
+  const save_ = el("button", { type: "button", onclick: () => save("references.bib", core.bibtex(list.size ? papers.filter((p) => list.has(p)) : papers)) });
+  const label = () => (save_.textContent = list.size ? `Download my list (${list.size}) as BibTeX` : `Download all ${papers.length} as BibTeX`);
+  const items = el("ol", { class: "papers" });
+  const order = el("select", { onchange: () => draw() }, ...Object.keys(ORDERS).map((o) => el("option", {}, o)));
+  const draw = () => items.replaceChildren(...[...papers].sort(ORDERS[order.value]).map((p) => paperItem(p, keywords, list, label)));
   label();
-  const items = papers.map((p, i) => {
-    const names = p.authors.slice(0, 3).join(", ") + (p.authors.length > 3 ? " and others" : "");
-    const cited = p.citations === null ? "" : `cited ${p.citations.toLocaleString("en")} ${p.citations === 1 ? "time" : "times"}`;
-    const safe = p.url.startsWith("https://") ? p.url : undefined;
-    return el(
-      "li", {},
-      el("h3", {}, `${i + 1}. `, el("a", { href: safe, target: "_blank", rel: "noopener noreferrer" }, p.title)),
-      el("p", { class: "meta" }, [names, p.year, p.publishedIn, cited].filter(Boolean).join(" · ")),
-      el("p", { class: "meta" }, `Mentions: ${p.matched.join(", ")}`),
-      p.abstract ? el("details", {}, el("summary", {}, "Abstract"), el("p", {}, p.abstract)) : null,
-      el("label", { class: "keep" }, el("input", { type: "checkbox", onchange: (e) => { e.target.checked ? chosen.add(p) : chosen.delete(p); label(); } }), " Add to my list"),
-    );
-  });
+  draw();
   out.replaceChildren(
     ...problems.map(message),
-    el("h2", {}, "Papers to consider citing"),
-    el("p", { class: "note" }, "Closest to your idea first. This compares wording, not quality, so read a paper before you cite it."),
-    el("ol", { class: "results" }, ...items),
-    button,
+    el("div", { class: "toolbar" }, el("label", {}, "Sort by", order), save_),
+    items,
+    el("p", { class: "note" }, "The order compares wording, not quality. Tick papers to build your list, and read each one before you cite it."),
   );
 }
 
@@ -167,6 +229,7 @@ for (const [name, value] of [["first", thisYear - 5], ["last", thisYear]]) {
   refForm.elements[name].value = value;
   refForm.elements[name].max = thisYear;
 }
+$("#reference-results").replaceChildren(el("p", { class: "empty" }, el("b", {}, "Your papers will appear here"), "Specific keywords work best. Two or three are usually enough."));
 refForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const { idea, keywords: words, first, last, count } = Object.fromEntries(new FormData(refForm));
@@ -176,7 +239,8 @@ refForm.addEventListener("submit", async (event) => {
   if (+first > +last) return out.replaceChildren(message("The first year must not be after the last year."));
   const button = refForm.querySelector("button");
   button.disabled = true;
-  out.replaceChildren(el("p", { class: "note" }, "Searching. This can take up to a minute."));
+  out.replaceChildren(el("p", { class: "note" }, "Searching two databases. This can take up to a minute."), el("div", { class: "wait" }, el("i"), el("i"), el("i"), el("i")));
+  if (innerWidth < 900) out.scrollIntoView({ block: "start" });
   try {
     const { stopWords } = await facts;
     const [alex, cross] = await Promise.allSettled([searchOpenAlex(keywords, +first, +last), searchCrossref(keywords, +first, +last)]);
@@ -186,7 +250,7 @@ refForm.addEventListener("submit", async (event) => {
     if (cross.status === "rejected") problems.push("Crossref did not answer, so some published papers may be missing.");
     const papers = core.merge([...(alex.value || []), ...(cross.value || [])]).filter((p) => p.year >= +first && p.year <= +last);
     const ranked = core.rankPapers(papers, idea, keywords, new Set(stopWords)).slice(0, +count);
-    if (ranked.length) showPapers(out, ranked, problems);
+    if (ranked.length) showPapers(out, ranked, problems, keywords);
     else out.replaceChildren(...problems.map(message), message("No papers found. Try broader keywords or more years."));
   } catch {
     out.replaceChildren(message("The paper databases did not answer. Check your connection, or try again in a minute."));
@@ -211,44 +275,78 @@ function withTip(node, text) {
   return node;
 }
 
-/** Horizontal bars, with exact numbers on hover or focus and in a table. */
-function bars(rows, firstColumn) {
-  const top = Math.max(...rows.map((r) => r.rate));
-  const chart = rows.map((r) =>
-    withTip(
-      el("div", { class: "bar", tabindex: 0, role: "img", "aria-label": `${r.label}: ${percent(r.rate, 1)}, ${r.detail}` },
-        el("span", {}, r.label), el("div", {}, el("i", { width: `${(r.rate / top) * 80}%` }), el("b", {}, percent(r.rate)))),
-      `${percent(r.rate, 1)}: ${r.detail}`,
-    ),
-  );
+function table(rows, firstColumn) {
   const head = [firstColumn, "Rate", "Accepted", "Submitted", "Year"];
   const body = rows.map((r) => el("tr", {}, el("th", { scope: "row" }, r.label), ...[percent(r.rate, 1), r.accepted.toLocaleString("en"), r.submitted.toLocaleString("en"), r.year].map((c) => el("td", {}, String(c)))));
-  return [
-    el("div", { class: "bars" }, ...chart),
-    el("details", {}, el("summary", {}, "Show as a table"),
-      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, ...body)))),
-  ];
+  return el("details", {}, el("summary", {}, "Show as a table"),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, ...body))));
 }
 const toRow = (label, r) => ({ label, ...r, rate: r.accepted / r.submitted, detail: `${r.accepted.toLocaleString("en")} of ${r.submitted.toLocaleString("en")} papers in ${r.year}` });
 
+function columns(rows) {
+  const top = Math.max(...rows.map((r) => r.rate));
+  return [
+    el("div", { class: "columns" }, ...rows.map((r) => withTip(
+      el("div", { tabindex: 0, role: "img", "aria-label": `${r.label}: ${percent(r.rate, 1)}, ${r.detail}` }, el("b", {}, percent(r.rate)), el("i", { height: `${(r.rate / top) * 82}%` })),
+      `${percent(r.rate, 1)}: ${r.detail}`))),
+    el("div", { class: "years", "aria-hidden": "true" }, ...rows.map((r) => el("span", {}, r.label))),
+  ];
+}
+
 facts
   .then(({ venues }) => {
-    const rated = Object.values(venues).filter((v) => v.rates.length);
-    const latest = rated.map((v) => toRow(v.name, v.rates[0])).sort((a, b) => a.rate - b.rate);
-    $("#comparison").replaceChildren(...bars(latest, "Venue"), el("p", { class: "note" }, `Latest year available, for ${rated.length} of ${Object.keys(venues).length} venues. A lower rate does not mean a better fit.`));
-    const pick = $("#venue-pick");
-    pick.append(...Object.entries(venues).map(([key, v]) => el("option", { value: key }, v.name)));
-    const show = () => {
-      const v = venues[pick.value];
-      $("#venue-detail").replaceChildren(
-        el("p", { class: "meta" }, `${v.kind[0].toUpperCase()}${v.kind.slice(1)}, ${v.field}`),
-        el("p", {}, el("b", {}, "Words that set its accepted papers apart")),
-        el("ul", { class: "tags" }, ...v.terms.map((t) => el("li", {}, t))),
-        el("p", {}, el("b", {}, "Acceptance rate by year")),
-        ...(v.rates.length ? bars(v.rates.map((r) => toRow(String(r.year), r)), "Year") : [el("p", { class: "note" }, "There is no sourced acceptance rate for this venue yet.")]),
-      );
+    const entries = Object.entries(venues);
+    const rated = entries.filter(([, v]) => v.rates.length).map(([key, v]) => ({ key, ...toRow(v.name, v.rates[0]) })).sort((a, b) => a.rate - b.rate);
+    const top = rated.at(-1).rate;
+    const show = (key, move) => {
+      const v = venues[key];
+      const years = [...v.rates].reverse().map((r) => toRow(String(r.year), r));
+      for (const b of document.querySelectorAll("#comparison [data-venue]")) b.setAttribute("aria-pressed", String(b.dataset.venue === key));
+      $("#venue-detail").replaceChildren(el("div", { class: "detail" },
+        el("h2", {}, v.name), el("p", { class: "meta" }, describe(v)),
+        el("h3", {}, "Acceptance rate by year"),
+        ...(years.length ? [...columns(years), table(years, "Edition")] : [el("p", { class: "note" }, "There is no sourced acceptance rate for this venue yet.")]),
+        el("h3", {}, "Words that set its accepted papers apart"),
+        el("ul", { class: "tags" }, ...v.terms.map((t) => el("li", {}, t)))));
+      if (move && innerWidth < 900) $("#venue-detail").scrollIntoView({ block: "start" });
     };
-    pick.addEventListener("change", show);
-    show();
+    const pick = (key, props, ...children) => el("button", { type: "button", "data-venue": key, "aria-pressed": "false", onclick: () => show(key, true), ...props }, ...children);
+    const bars = rated.map((r) => withTip(
+      pick(r.key, { class: "bar", "aria-label": `${r.label}: ${percent(r.rate, 1)}, ${r.detail}` }, el("span", {}, r.label), el("div", {}, el("i", { width: `${(r.rate / top) * 82}%` }), el("b", {}, percent(r.rate)))),
+      `${percent(r.rate, 1)}: ${r.detail}`));
+    const others = entries.filter(([, v]) => !v.rates.length).map(([key, v]) => pick(key, {}, v.name));
+    $("#comparison").replaceChildren(...bars, table(rated, "Venue"),
+      el("div", { class: "others" }, el("p", { class: "note" }, "No sourced rate yet, but you can see what they publish:"), el("div", {}, ...others)),
+      el("p", { class: "note" }, "Latest year available. A lower rate does not mean a better fit."));
+    show("iclr");
   })
   .catch(() => $("#comparison").replaceChildren(message("The venue data could not be loaded. Reload the page to try again.")));
+
+/* ---------- The study ---------- */
+
+{
+  const [low, high] = [0.3, 0.55];
+  const at = (x) => `${((x - low) / (high - low)) * 100}%`;
+  const rows = [...document.querySelectorAll("#study tbody tr")].map((tr) => {
+    const [name, value, range] = [...tr.children].map((c) => c.textContent);
+    const [from, to] = range.split(" to ").map(Number);
+    return withTip(el("div", { class: "interval", tabindex: 0, role: "img", "aria-label": `${name}: ${value}, 95% interval ${range}` },
+      el("span", {}, name), el("div", { class: "plot" }, el("i", { left: at(from), width: `${((to - from) / (high - low)) * 100}%` }), el("u", { left: at(+value) })), el("b", {}, value)),
+      `95% interval: ${range}`);
+  });
+  const axis = el("div", { class: "interval", "aria-hidden": "true" }, el("span"), el("div", { class: "plot" }, ...[0.3, 0.4, 0.5].map((x) => el("s", { left: at(x) }, x.toFixed(1)))), el("b"));
+  $("#intervals").replaceChildren(el("figcaption", {}, "Agreement with reviewers on 600 ICLR 2027 abstracts, where 1 is perfect. Lines show 95% intervals. They overlap almost completely."), ...rows, axis);
+}
+
+/* ---------- The app ---------- */
+
+$("#copy").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText($("#app pre").textContent);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Select the text to copy it";
+  }
+  setTimeout(() => (button.textContent = "Copy"), 2500);
+});

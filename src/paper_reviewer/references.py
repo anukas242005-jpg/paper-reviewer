@@ -32,6 +32,10 @@ BUSY = {
 }
 
 
+# Notices about a paper carry its title but are not something to cite.
+NOTICE = re.compile(r"(publisher |author )?(correction|erratum|corrigendum|retraction|retracted)\b.{0,12}:", re.I)
+
+
 class SearchFailed(RuntimeError):
     pass
 
@@ -208,6 +212,8 @@ def merge(papers):
     """One entry per title. The published version wins over the preprint, and missing details are filled in."""
     kept = {}
     for p in papers:
+        if NOTICE.match(p.title):
+            continue
         key = _same_title(p.title)
         if key not in kept:
             kept[key] = p
