@@ -21,6 +21,7 @@ const describe = (v) => `${v.kind[0].toUpperCase()}${v.kind.slice(1)}, ${v.field
 
 /* ---------- Pages ---------- */
 
+const HOME_TITLE = document.title;
 const pages = [...document.querySelectorAll("main > section")];
 
 function route() {
@@ -32,8 +33,10 @@ function route() {
     if (a.hash === `#${page.id}`) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  document.title = `${page.querySelector("h1").textContent} | Paper Reviewer`;
+  document.title = page.id === "home" ? HOME_TITLE : `${page.querySelector("h1").textContent} | Paper Reviewer`;
   scrollTo(0, 0);
+  // The browser may still jump to the section itself, which would hide the header.
+  requestAnimationFrame(() => scrollTo(0, 0));
 }
 addEventListener("hashchange", route);
 route();
@@ -153,6 +156,7 @@ function fill(title, abstract) {
   drawVenues();
 }
 $("#example").addEventListener("click", () => fill(EXAMPLE.title, EXAMPLE.abstract));
+$("#hero-example").addEventListener("click", () => fill(EXAMPLE.title, EXAMPLE.abstract));
 $("#clear").addEventListener("click", () => { fill("", ""); fields.title.focus(); });
 drawVenues();
 
