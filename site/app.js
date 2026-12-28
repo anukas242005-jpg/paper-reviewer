@@ -1,5 +1,6 @@
 import * as core from "./core.js";
 import { setUp as setUpImprove } from "./improve.js";
+import { setUpScenes } from "./scene.js";
 
 const $ = (s) => document.querySelector(s);
 const percent = (x, digits = 0) => `${(x * 100).toFixed(digits)}%`;
@@ -299,11 +300,11 @@ function table(rows, firstColumn) {
 }
 const toRow = (label, r) => ({ label, ...r, rate: r.accepted / r.submitted, detail: `${r.accepted.toLocaleString("en")} of ${r.submitted.toLocaleString("en")} papers in ${r.year}` });
 
-function columns(rows) {
+function columns(rows, active = true) {
   const top = Math.max(...rows.map((r) => r.rate));
   return [
-    el("div", { class: "columns" }, ...rows.map((r) => withTip(
-      el("div", { tabindex: 0, role: "img", "aria-label": `${r.label}: ${percent(r.rate, 1)}, ${r.detail}` }, el("b", {}, percent(r.rate)), el("i", { height: `${(r.rate / top) * 82}%` })),
+    el("div", { class: "columns" }, ...rows.map((r) => (active ? withTip : (node) => node)(
+      el("div", { tabindex: active ? 0 : undefined, role: "img", "aria-label": `${r.label}: ${percent(r.rate, 1)}, ${r.detail}` }, el("b", {}, percent(r.rate)), el("i", { height: `${(r.rate / top) * 82}%` })),
       `${percent(r.rate, 1)}: ${r.detail}`))),
     el("div", { class: "years", "aria-hidden": "true" }, ...rows.map((r) => el("span", {}, r.label))),
   ];
@@ -335,8 +336,11 @@ facts
       el("div", { class: "others" }, el("p", { class: "note" }, "No sourced rate yet, but you can see what they publish:"), el("div", {}, ...others)),
       el("p", { class: "note" }, "Latest year available. A lower rate does not mean a better fit."));
     show("iclr");
-    $("#rate-peek").replaceChildren(...rated.filter((r) => ["aaai", "acl", "cvpr", "iclr"].includes(r.key)).map((r) =>
+    $("#rate-window").replaceChildren(...rated.filter((r, i) => i % 2 === 0 || r === rated.at(-1)).map((r) =>
       el("div", { class: "rate" }, el("span", {}, r.label), el("div", {}, el("i", { width: `${(r.rate / top) * 75}%` }), el("b", {}, percent(r.rate))))));
+    $("#year-window").replaceChildren(...columns([...venues.iclr.rates].reverse().map((r) => toRow(String(r.year), r)), false));
+    $("#lowest").replaceChildren(el("b", {}, percent(rated[0].rate)), `at ${rated[0].label}, the lowest here`);
+    $("#highest").replaceChildren(el("b", {}, percent(top)), `at ${rated.at(-1).label}, the highest`);
   })
   .catch(() => $("#comparison").replaceChildren(message("The venue data could not be loaded. Reload the page to try again.")));
 
@@ -368,3 +372,5 @@ $("#copy").addEventListener("click", async (event) => {
   }
   setTimeout(() => (button.textContent = "Copy"), 2500);
 });
+
+setUpScenes();

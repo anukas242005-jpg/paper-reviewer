@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self' https://api.openalex.org https://api.crossref.org https://api.anthropic.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>Paper Reviewer: find where to submit your paper</title>
 <meta name="description" content="Find where to submit your paper, what to fix first and what to cite. Free, with no sign-up.">
 <meta property="og:type" content="website">
@@ -18,6 +18,7 @@
 <link rel="canonical" href="https://anukas242005-jpg.github.io/paper-reviewer/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -26,6 +27,7 @@
 <header>
   <a class="brand" href="#home"><span>Paper</span> Reviewer</a>
   <nav aria-label="Main">
+    <a href="#home">Home</a>
     <a href="#improve">Improve</a>
     <a href="#venues">Venues</a>
     <a href="#references">References</a>
@@ -37,59 +39,93 @@
 
 <section id="home">
   <div class="hero">
-    <div>
-      <h1>Find the right home for your paper</h1>
-      <p class="lead">See which AI and computer science venues publish work like yours, what to fix before you submit, and what to cite.</p>
-      <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="second" href="#improve">Check my PDF</a></p>
-      <p class="note">Free, with no sign-up. Your paper stays in your browser unless you ask for AI feedback.</p>
-    </div>
-    <figure class="sheet">
-      <h2>Retrieving evidence for <span class="whole">long-form</span> question answering in <span class="whole">low-resource</span> languages</h2>
-      <blockquote>Question <mark>answering</mark> <mark>systems</mark> often fail in <mark>languages</mark> with little training data. We present a <mark>retrieval</mark> method that finds supporting passages across <mark>languages</mark> and a decoder that cites them while it writes.</blockquote>
-      <figcaption class="result">
-        <p>The highlighted words point to SIGIR</p>
-        <ol>
-          <li><span>SIGIR</span><span class="meter"><i class="w38"></i></span><b>38%</b></li>
-          <li><span>EMNLP</span><span class="meter"><i class="w17"></i></span><b>17%</b></li>
-          <li><span>ACL</span><span class="meter"><i class="w8"></i></span><b>8%</b></li>
-        </ol>
-        <a href="#venues" id="hero-example">Open this example</a>
-      </figcaption>
-    </figure>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <svg class="plane" viewBox="0 0 64 48" aria-hidden="true"><path fill="#fff" d="M62 3 2 24l17 7z"/><path fill="#c9c6bb" d="M62 3 19 31l3 14 8-9z"/><path fill="#e9e6dc" d="M62 3 30 36l15 7z"/></svg>
+    <h1>Find the right home for your paper</h1>
+    <p class="lead">See which venues publish work like yours, what to fix before you submit, and what to cite.</p>
+    <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="second" href="#improve">Check my PDF</a></p>
   </div>
 
-  <h2 class="big">Then get it ready to submit</h2>
-  <ul class="tools">
-    <li><h3><a href="#improve">Check and improve your paper</a></h3><p>Upload a PDF to see what is missing or worth a second look. With your own Claude key, you also get AI feedback.</p>
-      <div class="peek"><ul class="tally"><li class="missing"><b>2</b>to fix or add</li><li class="look"><b>2</b>worth a look</li><li class="good"><b>9</b>look fine</li></ul><ul class="checks">
-        <li class="missing"><h3>No limitations found</h3><p>Say what your study cannot show, before a reviewer does.</p></li>
-        <li class="missing"><h3>No measure of uncertainty found</h3><p>Add error bars, intervals or repeated runs.</p></li>
-        <li class="look"><h3>Figure 3 never mentioned in the text</h3><p>Refer to it, or leave it out.</p></li>
-        <li class="look"><h3>A word is repeated</h3><p>Page 8: &hellip;components of <mark>the the</mark> learned filters&hellip;</p></li>
-      </ul></div></li>
-    <li><h3><a href="#references">Find papers to cite</a></h3><p>Describe your idea, choose the years and download your list as BibTeX.</p>
-      <div class="peek">
-        <div class="cite"><i class="on"></i><span>Large language models in peer review: challenges and opportunities<small>Scientometrics, 2025</small></span></div>
-        <div class="cite"><i></i><span>Investigating Fairness Disparities in Peer Review: A Language Model Enhanced Approach<small>arXiv, 2022</small></span></div>
-      </div></li>
-    <li><h3><a href="#rates">Compare acceptance rates</a></h3><p>See 10 main conferences side by side, and how their rates changed.</p>
-      <div class="peek" id="rate-peek"></div></li>
-  </ul>
-  <p class="also">Want to know where your paper would rank among real ICLR submissions? The free <a href="#app">desktop app</a> estimates it with your own Claude account.</p>
+  <p class="say">Paste your abstract, and 24 AI and computer science venues rank themselves. It is free, with no sign-up, and your paper stays in your browser unless you ask for AI feedback.</p>
 
-  <h2 class="big trial">How often the matching is right</h2>
-  <ol class="odds">
-    <li><b>40%</b><span>Right venue came first</span></li>
-    <li><b>29%</b><span>It came second or third</span></li>
-    <li><b>31%</b><span>It was lower down</span></li>
-  </ol>
-  <div class="how">
-    <p><b>Tested on 7,766 papers it had not seen.</b> It is good at venues with a distinct topic, such as CHI, and weaker where venues overlap, such as NeurIPS and ICLR.</p>
-    <p><b>It learned from accepted papers.</b> A small model compares the wording of your abstract with papers that each venue has published. It runs in your browser, so your title and abstract are never sent anywhere.</p>
+  <div class="scenes">
+    <div class="index"><a href="#venues">Venues</a><a href="#improve">Improve</a><a href="#references">References</a><a href="#rates">Rates</a></div>
+
+    <div class="scene gold"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+      <h2><a href="#venues">Venues</a></h2>
+      <p class="line">See who publishes work like yours.</p>
+      <p class="links"><a href="#venues">Match my paper</a><a href="#venues" id="hero-example">See an example</a></p>
+      <div class="show">
+        <p class="fact"><b>69</b>of 100 test papers had their real venue in the top three</p>
+        <div class="window"><div class="two">
+          <div><h3>Retrieving evidence for long-form question answering in low-resource languages</h3>
+            <p>Question <mark>answering</mark> <mark>systems</mark> often fail in <mark>languages</mark> with little training data. We present a <mark>retrieval</mark> method that finds supporting passages across <mark>languages</mark> and a decoder that cites them while it writes. On a new benchmark of 12 <mark>languages</mark>, our approach improves <mark>answer</mark> accuracy.</p></div>
+          <div><h3>Best matches</h3><ol class="ranks">
+            <li><span>SIGIR</span><span class="meter"><i class="w38"></i></span><b>38%</b></li>
+            <li><span>EMNLP</span><span class="meter"><i class="w17"></i></span><b>17%</b></li>
+            <li><span>ACL</span><span class="meter"><i class="w8"></i></span><b>8%</b></li>
+            <li><span>Interspeech</span><span class="meter"><i class="w6"></i></span><b>6%</b></li>
+            <li><span>TACL</span><span class="meter"><i class="w6"></i></span><b>6%</b></li>
+          </ol></div>
+        </div></div>
+        <p class="fact"><b>24</b>conferences and journals compared</p>
+      </div>
+    </div></div>
+
+    <div class="scene red"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+      <h2><a href="#improve">Improve</a></h2>
+      <p class="line">Find the gaps before a reviewer does.</p>
+      <p class="links"><a href="#improve">Check my PDF</a></p>
+      <div class="show">
+        <p class="fact"><b>12</b>kinds of problem checked, for free</p>
+        <div class="window">
+          <ul class="tally"><li class="missing"><b>2</b>to fix or add</li><li class="look"><b>2</b>worth a look</li><li class="good"><b>9</b>look fine</li></ul>
+          <ul class="checks">
+            <li class="missing"><h3>No limitations found</h3><p>Say what your study cannot show, before a reviewer does.</p></li>
+            <li class="missing"><h3>No measure of uncertainty found</h3><p>Add error bars, intervals or repeated runs.</p></li>
+            <li class="look"><h3>A word is repeated</h3><p>Page 8: &hellip;components of <mark>the the</mark> learned filters&hellip;</p></li>
+            <li class="look"><h3>Figure 3 never mentioned in the text</h3><p>Refer to it, or leave it out.</p></li>
+          </ul>
+        </div>
+        <p class="fact"><b>0</b>files uploaded for these checks</p>
+      </div>
+    </div></div>
+
+    <div class="scene violet"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+      <h2><a href="#references">References</a></h2>
+      <p class="line">Turn an idea into a reading list.</p>
+      <p class="links"><a href="#references">Find papers to cite</a></p>
+      <div class="show">
+        <p class="fact"><b>2</b>databases searched, OpenAlex and Crossref</p>
+        <div class="window">
+          <p class="query"><span>peer review</span><span>language models</span><span>2021 to 2026</span></p>
+          <div class="cite"><i class="on"></i><span>Large language models in peer review: challenges and opportunities<small>Scientometrics, 2025</small></span></div>
+          <div class="cite"><i class="on"></i><span>Investigating Fairness Disparities in Peer Review: A Language Model Enhanced Approach<small>arXiv, 2022</small></span></div>
+          <div class="cite"><i></i><span>The dangers of using large language models for peer review<small>The Lancet Infectious Diseases, 2023</small></span></div>
+          <div class="cite"><i></i><span>Large language models for peer review in biotechnology<small>New Biotechnology, 2026</small></span></div>
+        </div>
+        <p class="fact"><b>40</b>papers in one search, saved as BibTeX</p>
+      </div>
+    </div></div>
+
+    <div class="scene blue"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+      <h2><a href="#rates">Rates</a></h2>
+      <p class="line">Know how hard it is to get in.</p>
+      <p class="links"><a href="#rates">Compare acceptance rates</a></p>
+      <div class="show">
+        <p class="fact" id="lowest"></p>
+        <div class="window"><div class="two"><div><h3>Latest acceptance rates</h3><div id="rate-window"></div></div><div><h3>ICLR by year</h3><div id="year-window"></div></div></div></div>
+        <p class="fact" id="highest"></p>
+      </div>
+    </div></div>
   </div>
+
+  <div class="say"><p>We also ran a study of 600 papers. Do rated examples help AI judge a new one? Not clearly.</p>
+    <p class="links"><a href="#study">See the study</a><a href="#app">Get the desktop app</a></p></div>
 
   <h2 class="big">Common questions</h2>
   <div class="faq">
+    <details><summary>How often is the venue matching right?</summary><p>We tested it on 7,766 papers it had not seen. The right venue came first 40% of the time and was in the top three 69% of the time. It is good at venues with a distinct topic, such as CHI, and weaker where venues overlap, such as NeurIPS and ICLR.</p></details>
     <details><summary>Will it tell me if my paper will be accepted?</summary><p>No. A match means your paper is about the same things as papers the venue accepts. It says nothing about quality, and no tool can promise acceptance.</p></details>
     <details><summary>Is it really free?</summary><p>Yes, apart from AI feedback. That uses your own Claude account, on this site and in the desktop app, so Anthropic may charge you. Everything else costs nothing.</p></details>
     <details><summary>What do you do with my paper?</summary><p>We never receive it. Venue matching and the PDF checks happen in your browser. If you ask for AI feedback, your browser sends the text straight to Anthropic with your own key. When you search for references, only your keywords and years are sent, to OpenAlex and Crossref.</p></details>
@@ -98,8 +134,9 @@
   </div>
 </section>
 
-<section id="venues" hidden>
+<section id="venues" class="gold" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>Where should this paper go?</h1>
     <p class="lead">Paste your title and abstract. 24 AI and computer science venues rank themselves as you type, and the words behind each match light up.</p>
   </div>
@@ -125,8 +162,9 @@
   </div>
 </section>
 
-<section id="improve" hidden>
+<section id="improve" class="red" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>What should you fix before you submit?</h1>
     <p class="lead">Choose your paper as a PDF. You get a list of what is missing or worth a second look, and AI feedback if you want it.</p>
   </div>
@@ -158,8 +196,9 @@
   </div>
 </section>
 
-<section id="references" hidden>
+<section id="references" class="violet" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>What should you cite?</h1>
     <p class="lead">Describe your idea, add a few keywords and choose the years.</p>
   </div>
@@ -181,8 +220,9 @@
   </div>
 </section>
 
-<section id="rates" hidden>
+<section id="rates" class="blue" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>How hard is it to get in?</h1>
     <p class="lead">Main-track acceptance rates, lowest first. Choose a venue to see its history and what it publishes.</p>
   </div>
@@ -192,8 +232,9 @@
   </div>
 </section>
 
-<section id="study" hidden>
+<section id="study" class="green" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>Do rated examples help AI judge papers?</h1>
     <p class="lead">Not clearly. We showed an AI model similar papers with their real review ratings before it judged a new one. It agreed with human reviewers about as well as it did without them.</p>
   </div>
@@ -222,8 +263,9 @@
   </div></div>
 </section>
 
-<section id="app" hidden>
+<section id="app" class="gold" hidden>
   <div class="band">
+    <canvas class="glow" aria-hidden="true"></canvas>
     <h1>Get a full assessment</h1>
     <p class="lead">The free app runs on your own computer. It reads your PDF, estimates how competitive the paper is and lists what to fix first.</p>
   </div>
@@ -246,12 +288,10 @@ paper-reviewer app</code></pre></div>
 </main>
 <noscript><p>The tools on this site need JavaScript, because everything runs in your browser.</p></noscript>
 <footer>
-  <div class="foot">
-    <div><p class="brand"><span>Paper</span> Reviewer</p><p>A free project that helps researchers choose where to submit and what to cite.</p></div>
-    <ul><li><a href="#improve">Improve your paper</a></li><li><a href="#venues">Match a venue</a></li><li><a href="#references">Find references</a></li><li><a href="#rates">Acceptance rates</a></li></ul>
-    <ul><li><a href="#study">Our study</a></li><li><a href="#app">Desktop app</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer">Source code</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer/issues">Report a problem</a></li></ul>
-  </div>
-  <p>Acceptance rates: <a href="https://openaccept.org">OpenAccept</a>, CC BY-SA 4.0. Not an official source. Papers found through <a href="https://openalex.org">OpenAlex</a> and <a href="https://www.crossref.org">Crossref</a>. Not affiliated with any venue.</p>
+  <p class="end">Start with your abstract.</p>
+  <p><a class="primary" href="#venues">Match my paper</a></p>
+  <ul><li><a href="#improve">Improve</a></li><li><a href="#venues">Venues</a></li><li><a href="#references">References</a></li><li><a href="#rates">Rates</a></li><li><a href="#study">Study</a></li><li><a href="#app">Desktop app</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer">Source code</a></li><li><a href="https://github.com/anukas242005-jpg/paper-reviewer/issues">Report a problem</a></li></ul>
+  <p class="small">Acceptance rates: <a href="https://openaccept.org">OpenAccept</a>, CC BY-SA 4.0. Not an official source. Papers found through <a href="https://openalex.org">OpenAlex</a> and <a href="https://www.crossref.org">Crossref</a>. Not affiliated with any venue.</p>
 </footer>
 <div id="tip" role="status" hidden></div>
 </body>
