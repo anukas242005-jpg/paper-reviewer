@@ -40,36 +40,52 @@
     <div>
       <h1>Find the right home for your paper</h1>
       <p class="lead">See which AI and computer science venues publish work like yours, what to fix before you submit, and what to cite.</p>
-      <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="quiet" href="#venues" id="hero-example">See an example</a></p>
+      <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="second" href="#improve">Check my PDF</a></p>
       <p class="note">Free, with no sign-up. Your paper stays in your browser unless you ask for AI feedback.</p>
     </div>
-    <figure class="sample">
-      <blockquote>Question <mark>answering</mark> <mark>systems</mark> often fail in <mark>languages</mark> with little training data. We present a <mark>retrieval</mark> method that finds supporting passages across <mark>languages</mark>&hellip;</blockquote>
-      <ol>
-        <li><span>SIGIR</span><span class="meter"><i class="w38"></i></span><b>38%</b></li>
-        <li><span>EMNLP</span><span class="meter"><i class="w17"></i></span><b>17%</b></li>
-        <li><span>ACL</span><span class="meter"><i class="w8"></i></span><b>8%</b></li>
-      </ol>
-      <figcaption>The site's own result for its example abstract. Highlighted words point to SIGIR.</figcaption>
+    <figure class="sheet">
+      <h2>Retrieving evidence for <span class="whole">long-form</span> question answering in <span class="whole">low-resource</span> languages</h2>
+      <blockquote>Question <mark>answering</mark> <mark>systems</mark> often fail in <mark>languages</mark> with little training data. We present a <mark>retrieval</mark> method that finds supporting passages across <mark>languages</mark> and a decoder that cites them while it writes.</blockquote>
+      <figcaption class="result">
+        <p>The highlighted words point to SIGIR</p>
+        <ol>
+          <li><span>SIGIR</span><span class="meter"><i class="w38"></i></span><b>38%</b></li>
+          <li><span>EMNLP</span><span class="meter"><i class="w17"></i></span><b>17%</b></li>
+          <li><span>ACL</span><span class="meter"><i class="w8"></i></span><b>8%</b></li>
+        </ol>
+        <a href="#venues" id="hero-example">Open this example</a>
+      </figcaption>
     </figure>
   </div>
 
-  <h2 class="big">What you can do here</h2>
+  <h2 class="big">Then get it ready to submit</h2>
   <ul class="tools">
-    <li><h3><a href="#venues">Match your paper to a venue</a></h3><p>Paste a title and abstract. 24 conferences and journals are ranked as you type, with the words behind each match.</p></li>
-    <li><h3><a href="#improve">Check and improve your paper</a></h3><p>Upload a PDF to see what is missing, such as limitations or error bars. With your own Claude key, you also get AI feedback.</p></li>
-    <li><h3><a href="#references">Find papers to cite</a></h3><p>Describe your idea, add keywords and choose the years. Tick the papers you want and download them as BibTeX.</p></li>
-    <li><h3><a href="#rates">Compare acceptance rates</a></h3><p>See 10 main conferences side by side, how their rates changed, and the topics that set each venue apart.</p></li>
-    <li><h3><a href="#app">Compare with rated papers</a></h3><p>The free desktop app also estimates where your paper would rank among real ICLR submissions. It needs a Claude account.</p></li>
+    <li><h3><a href="#improve">Check and improve your paper</a></h3><p>Upload a PDF to see what is missing or worth a second look. With your own Claude key, you also get AI feedback.</p>
+      <div class="peek"><ul class="tally"><li class="missing"><b>2</b>to fix or add</li><li class="look"><b>2</b>worth a look</li><li class="good"><b>9</b>look fine</li></ul><ul class="checks">
+        <li class="missing"><h3>No limitations found</h3><p>Say what your study cannot show, before a reviewer does.</p></li>
+        <li class="missing"><h3>No measure of uncertainty found</h3><p>Add error bars, intervals or repeated runs.</p></li>
+        <li class="look"><h3>Figure 3 never mentioned in the text</h3><p>Refer to it, or leave it out.</p></li>
+        <li class="look"><h3>A word is repeated</h3><p>Page 8: &hellip;components of <mark>the the</mark> learned filters&hellip;</p></li>
+      </ul></div></li>
+    <li><h3><a href="#references">Find papers to cite</a></h3><p>Describe your idea, choose the years and download your list as BibTeX.</p>
+      <div class="peek">
+        <div class="cite"><i class="on"></i><span>Large language models in peer review: challenges and opportunities<small>Scientometrics, 2025</small></span></div>
+        <div class="cite"><i></i><span>Investigating Fairness Disparities in Peer Review: A Language Model Enhanced Approach<small>arXiv, 2022</small></span></div>
+      </div></li>
+    <li><h3><a href="#rates">Compare acceptance rates</a></h3><p>See 10 main conferences side by side, and how their rates changed.</p>
+      <div class="peek" id="rate-peek"></div></li>
   </ul>
+  <p class="also">Want to know where your paper would rank among real ICLR submissions? The free <a href="#app">desktop app</a> estimates it with your own Claude account.</p>
 
+  <h2 class="big trial">How often the matching is right</h2>
+  <ol class="odds">
+    <li><b>40%</b><span>Right venue came first</span></li>
+    <li><b>29%</b><span>It came second or third</span></li>
+    <li><b>31%</b><span>It was lower down</span></li>
+  </ol>
   <div class="how">
-    <h2 class="big">How the matching works</h2>
-    <div>
-      <p><b>It learned from accepted papers.</b> A small model compares the wording of your abstract with papers that each venue has published.</p>
-      <p><b>We tested it on papers it had not seen.</b> For 7,766 papers, the right venue came first 40% of the time and was in the top three 69% of the time. It is good at venues with a distinct topic, such as CHI, and weaker where venues overlap, such as NeurIPS and ICLR.</p>
-      <p><b>It runs on your device.</b> The model is downloaded to your browser, so your title and abstract are never sent anywhere.</p>
-    </div>
+    <p><b>Tested on 7,766 papers it had not seen.</b> It is good at venues with a distinct topic, such as CHI, and weaker where venues overlap, such as NeurIPS and ICLR.</p>
+    <p><b>It learned from accepted papers.</b> A small model compares the wording of your abstract with papers that each venue has published. It runs in your browser, so your title and abstract are never sent anywhere.</p>
   </div>
 
   <h2 class="big">Common questions</h2>
@@ -83,8 +99,10 @@
 </section>
 
 <section id="venues" hidden>
-  <h1>Where should this paper go?</h1>
-  <p class="lead">Paste your title and abstract. 24 AI and computer science venues rank themselves as you type, and the words behind each match light up.</p>
+  <div class="band">
+    <h1>Where should this paper go?</h1>
+    <p class="lead">Paste your title and abstract. 24 AI and computer science venues rank themselves as you type, and the words behind each match light up.</p>
+  </div>
   <div class="split">
     <form id="venue-form">
       <label for="title">Title</label>
@@ -108,8 +126,10 @@
 </section>
 
 <section id="improve" hidden>
-  <h1>What should you fix before you submit?</h1>
-  <p class="lead">Choose your paper as a PDF. You get a list of what is missing or worth a second look, and AI feedback if you want it.</p>
+  <div class="band">
+    <h1>What should you fix before you submit?</h1>
+    <p class="lead">Choose your paper as a PDF. You get a list of what is missing or worth a second look, and AI feedback if you want it.</p>
+  </div>
   <div class="split search">
     <div class="stack">
       <form id="improve-form">
@@ -131,15 +151,18 @@
     <div class="stack">
       <div id="ai-results" aria-live="polite"></div>
       <div class="panel" id="check-results" aria-live="polite">
-        <p class="empty"><b>Your results will appear here</b>The checks cover your abstract, limitations, comparisons, statistics, figures, references and unfinished text.</p>
+        <h2>What gets checked</h2>
+        <ul class="covers"><li>Abstract length and numbers</li><li>Stated contributions</li><li>Limitations</li><li>Related work</li><li>Comparisons and ablations</li><li>Uncertainty and significance</li><li>Figures and tables you never mention</li><li>Age of your references</li><li>Code or data</li><li>Repeated words and long sentences</li><li>Unfinished text and broken links</li><li>Details that show who you are</li></ul>
       </div>
     </div>
   </div>
 </section>
 
 <section id="references" hidden>
-  <h1>What should you cite?</h1>
-  <p class="lead">Describe your idea, add a few keywords and choose the years.</p>
+  <div class="band">
+    <h1>What should you cite?</h1>
+    <p class="lead">Describe your idea, add a few keywords and choose the years.</p>
+  </div>
   <div class="split search">
     <form id="reference-form">
       <label for="idea">Your idea</label>
@@ -159,17 +182,22 @@
 </section>
 
 <section id="rates" hidden>
-  <h1>How hard is it to get in?</h1>
-  <p class="lead">Main-track acceptance rates, lowest first. Choose a venue to see its history and what it publishes.</p>
+  <div class="band">
+    <h1>How hard is it to get in?</h1>
+    <p class="lead">Main-track acceptance rates, lowest first. Choose a venue to see its history and what it publishes.</p>
+  </div>
   <div class="split">
     <div><div id="comparison"></div></div>
     <div class="panel stay" id="venue-detail" aria-live="polite"></div>
   </div>
 </section>
 
-<section id="study" class="read" hidden>
-  <h1>Do rated examples help AI judge papers?</h1>
-  <p class="lead">Not clearly. We showed an AI model similar papers with their real review ratings before it judged a new one. It agreed with human reviewers about as well as it did without them.</p>
+<section id="study" hidden>
+  <div class="band">
+    <h1>Do rated examples help AI judge papers?</h1>
+    <p class="lead">Not clearly. We showed an AI model similar papers with their real review ratings before it judged a new one. It agreed with human reviewers about as well as it did without them.</p>
+  </div>
+  <div class="two"><div>
   <figure id="intervals"></figure>
   <details><summary>Show as a table</summary>
   <div class="scroll"><table>
@@ -183,6 +211,7 @@
     </tbody>
   </table></div>
   </details>
+  </div><div>
   <ul class="facts">
     <li><b>The main question</b> was whether a wide range of ratings beats a narrow one. The difference was 0.021, with an interval from just below 0 to 0.042. That misses the bar we set in advance.</li>
     <li><b>The plan came first.</b> The question, the analysis and a fingerprint of the paper list were published before the study ran.</li>
@@ -190,11 +219,15 @@
     <li><b>Limits:</b> one AI model, one conference, and abstracts only.</li>
   </ul>
   <p><a href="https://github.com/anukas242005-jpg/paper-reviewer/blob/main/docs/study-plan.md">Read the plan</a> or <a href="https://github.com/anukas242005-jpg/paper-reviewer/blob/main/docs/study-results.md">the full results</a>.</p>
+  </div></div>
 </section>
 
-<section id="app" class="read" hidden>
-  <h1>Get a full assessment</h1>
-  <p class="lead">The free app runs on your own computer. It reads your PDF, estimates how competitive the paper is and lists what to fix first.</p>
+<section id="app" hidden>
+  <div class="band">
+    <h1>Get a full assessment</h1>
+    <p class="lead">The free app runs on your own computer. It reads your PDF, estimates how competitive the paper is and lists what to fix first.</p>
+  </div>
+  <div class="two"><div>
   <p>It is separate from this site because the assessment uses your own Claude account. You need Python 3.11 or newer, 1 GB of free disk space and the <a href="https://code.claude.com/docs">Claude Code CLI</a>.</p>
   <div class="code"><button type="button" id="copy">Copy</button><pre><code>git clone https://github.com/anukas242005-jpg/paper-reviewer
 cd paper-reviewer
@@ -203,9 +236,11 @@ paper-reviewer fetch
 paper-reviewer train
 paper-reviewer app</code></pre></div>
   <p>To see where your paper would rank among real ICLR submissions, also run <code>paper-reviewer fetch --reviews</code>. It downloads another 1.9 GB.</p>
+  </div><div>
   <h2>How far to trust it</h2>
   <p>On 60 ICLR 2027 papers, its ranking estimates agreed with reviewers at 0.53, with a 95% interval from 0.29 to 0.72. One human reviewer agreed with the others at 0.58. Treat it as one opinion, not a chance of acceptance.</p>
   <p><a href="https://github.com/anukas242005-jpg/paper-reviewer">See the code and instructions on GitHub</a></p>
+  </div></div>
 </section>
 
 </main>

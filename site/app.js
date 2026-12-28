@@ -83,8 +83,15 @@ let showAll = false;
 function drawMarks(phrases) {
   // The extra line keeps the copy as tall as the textarea when the text ends in a line break.
   marks.replaceChildren(...highlighted(fields.abstract.value, phrases), "\n");
+  fitMarks();
+}
+
+/** Gives the copy the same text width as the textarea, or its lines would break in other places. */
+function fitMarks() {
+  marks.style.width = `${fields.abstract.clientWidth + 2}px`;
   marks.scrollTop = fields.abstract.scrollTop;
 }
+new ResizeObserver(fitMarks).observe(fields.abstract);
 
 function venueRow(model, { key, share, shared }, open) {
   const v = model.venues[key];
@@ -328,6 +335,8 @@ facts
       el("div", { class: "others" }, el("p", { class: "note" }, "No sourced rate yet, but you can see what they publish:"), el("div", {}, ...others)),
       el("p", { class: "note" }, "Latest year available. A lower rate does not mean a better fit."));
     show("iclr");
+    $("#rate-peek").replaceChildren(...rated.filter((r) => ["aaai", "acl", "cvpr", "iclr"].includes(r.key)).map((r) =>
+      el("div", { class: "rate" }, el("span", {}, r.label), el("div", {}, el("i", { width: `${(r.rate / top) * 75}%` }), el("b", {}, percent(r.rate))))));
   })
   .catch(() => $("#comparison").replaceChildren(message("The venue data could not be loaded. Reload the page to try again.")));
 

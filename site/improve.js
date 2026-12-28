@@ -67,6 +67,11 @@ export function setUp({ $, el, message, facts, save, matchVenues }) {
     const group = (status, name) => (part(status).length ? [el("h2", {}, `${name} (${part(status).length})`), el("ul", { class: "checks" }, ...part(status).map(resultItem))] : []);
     out.replaceChildren(
       el("div", { class: "panel-head" }, el("h2", { class: "paper-title" }, parts.title || "Your paper"), download()),
+      el("ul", { class: "tally" }, ...[["missing", "to fix or add"], ["look", "worth a look"], ["good", "look fine"]].filter(([s]) => part(s).length).map(([s, name]) => {
+        const item = el("li", { class: s }, el("b", {}, String(part(s).length)), name);
+        item.style.setProperty("--n", part(s).length);
+        return item;
+      })),
       ...group("missing", "Fix or add"),
       ...group("look", "Worth a look"),
       ...(part("good").length ? [el("details", {}, el("summary", {}, `Looks fine (${part("good").length})`), el("ul", { class: "checks" }, ...part("good").map(resultItem)))] : []),
