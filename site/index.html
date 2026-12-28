@@ -24,6 +24,7 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<canvas id="stars" aria-hidden="true"></canvas>
 <header>
   <a class="brand" href="#home"><span>Paper</span> Reviewer</a>
   <nav aria-label="Main">
@@ -40,7 +41,8 @@
 <section id="home">
   <div class="hero">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <svg class="plane" viewBox="0 0 64 48" aria-hidden="true"><path fill="#fff" d="M62 3 2 24l17 7z"/><path fill="#c9c6bb" d="M62 3 19 31l3 14 8-9z"/><path fill="#e9e6dc" d="M62 3 30 36l15 7z"/></svg>
+    <i class="meteor"></i>
+    <svg class="rocket" viewBox="0 0 48 96" aria-hidden="true"><path class="flame" fill="#ffb02e" d="M17 70h14l-7 25z"/><path fill="#e5533d" d="M14 42 3 60v14l13-8zM34 42l11 18v14l-13-8z"/><path fill="#f4f3ef" d="M24 1c9 9 13 21 13 34 0 14-3 25-6 35H17c-3-10-6-21-6-35C11 22 15 10 24 1z"/><path fill="#c9ccd6" d="M24 1c9 9 13 21 13 34 0 14-3 25-6 35h-7z"/><circle cx="24" cy="32" r="7" fill="#14243a"/><circle cx="24" cy="32" r="4.6" fill="#8cc6ff"/></svg>
     <h1>Find the right home for your paper</h1>
     <p class="lead">See which venues publish work like yours, what to fix before you submit, and what to cite.</p>
     <p class="actions"><a class="primary" href="#venues">Match my paper</a><a class="second" href="#improve">Check my PDF</a></p>
@@ -51,7 +53,7 @@
   <div class="scenes">
     <div class="index"><a href="#venues">Venues</a><a href="#improve">Improve</a><a href="#references">References</a><a href="#rates">Rates</a></div>
 
-    <div class="scene gold"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+    <div class="scene gold"><div class="stage"><canvas class="planet" data-planet="saturn" aria-hidden="true"></canvas>
       <h2><a href="#venues">Venues</a></h2>
       <p class="line">See who publishes work like yours.</p>
       <p class="links"><a href="#venues">Match my paper</a><a href="#venues" id="hero-example">See an example</a></p>
@@ -72,7 +74,7 @@
       </div>
     </div></div>
 
-    <div class="scene red"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+    <div class="scene red"><div class="stage"><canvas class="planet" data-planet="mars" aria-hidden="true"></canvas>
       <h2><a href="#improve">Improve</a></h2>
       <p class="line">Find the gaps before a reviewer does.</p>
       <p class="links"><a href="#improve">Check my PDF</a></p>
@@ -91,7 +93,7 @@
       </div>
     </div></div>
 
-    <div class="scene violet"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+    <div class="scene violet"><div class="stage"><canvas class="planet" data-planet="neptune" aria-hidden="true"></canvas>
       <h2><a href="#references">References</a></h2>
       <p class="line">Turn an idea into a reading list.</p>
       <p class="links"><a href="#references">Find papers to cite</a></p>
@@ -108,7 +110,7 @@
       </div>
     </div></div>
 
-    <div class="scene blue"><div class="stage"><canvas class="glow" aria-hidden="true"></canvas>
+    <div class="scene blue"><div class="stage"><canvas class="planet" data-planet="ocean" aria-hidden="true"></canvas>
       <h2><a href="#rates">Rates</a></h2>
       <p class="line">Know how hard it is to get in.</p>
       <p class="links"><a href="#rates">Compare acceptance rates</a></p>
@@ -136,7 +138,7 @@
 
 <section id="venues" class="gold" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="saturn" aria-hidden="true"></canvas>
     <h1>Where should this paper go?</h1>
     <p class="lead">Paste your title and abstract. 24 AI and computer science venues rank themselves as you type, and the words behind each match light up.</p>
   </div>
@@ -164,7 +166,7 @@
 
 <section id="improve" class="red" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="mars" aria-hidden="true"></canvas>
     <h1>What should you fix before you submit?</h1>
     <p class="lead">Choose your paper as a PDF. You get a list of what is missing or worth a second look, and AI feedback if you want it.</p>
   </div>
@@ -198,7 +200,7 @@
 
 <section id="references" class="violet" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="neptune" aria-hidden="true"></canvas>
     <h1>What should you cite?</h1>
     <p class="lead">Describe your idea, add a few keywords and choose the years.</p>
   </div>
@@ -222,7 +224,7 @@
 
 <section id="rates" class="blue" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="ocean" aria-hidden="true"></canvas>
     <h1>How hard is it to get in?</h1>
     <p class="lead">Main-track acceptance rates, lowest first. Choose a venue to see its history and what it publishes.</p>
   </div>
@@ -234,7 +236,7 @@
 
 <section id="study" class="green" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="moss" aria-hidden="true"></canvas>
     <h1>Do rated examples help AI judge papers?</h1>
     <p class="lead">Not clearly. We showed an AI model similar papers with their real review ratings before it judged a new one. It agreed with human reviewers about as well as it did without them.</p>
   </div>
@@ -265,7 +267,7 @@
 
 <section id="app" class="gold" hidden>
   <div class="band">
-    <canvas class="glow" aria-hidden="true"></canvas>
+    <canvas class="planet" data-planet="saturn" aria-hidden="true"></canvas>
     <h1>Get a full assessment</h1>
     <p class="lead">The free app runs on your own computer. It reads your PDF, estimates how competitive the paper is and lists what to fix first.</p>
   </div>
